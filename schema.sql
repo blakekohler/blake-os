@@ -78,3 +78,50 @@ CREATE TABLE IF NOT EXISTS swim_sessions (
   image_keys TEXT DEFAULT '[]',
   PRIMARY KEY (user, date)
 );
+
+-- Lift sets: every logged set (drives "last time", progression and charts)
+CREATE TABLE IF NOT EXISTS lift_sets (
+  user TEXT NOT NULL,
+  date TEXT NOT NULL,
+  workout_day TEXT,
+  exercise TEXT NOT NULL,
+  set_num INTEGER NOT NULL,
+  weight REAL,
+  reps INTEGER,
+  seconds INTEGER,
+  PRIMARY KEY (user, date, exercise, set_num)
+);
+CREATE INDEX IF NOT EXISTS idx_lift_sets_exercise ON lift_sets (user, exercise, date);
+
+-- Meals: what was eaten (source = 'ai' | 'manual' | 'favorite')
+CREATE TABLE IF NOT EXISTS food_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user TEXT NOT NULL,
+  date TEXT NOT NULL,
+  name TEXT NOT NULL,
+  calories INTEGER NOT NULL DEFAULT 0,
+  protein INTEGER NOT NULL DEFAULT 0,
+  carbs INTEGER NOT NULL DEFAULT 0,
+  fat INTEGER NOT NULL DEFAULT 0,
+  source TEXT NOT NULL DEFAULT 'manual'
+);
+CREATE INDEX IF NOT EXISTS idx_food_log_date ON food_log (user, date);
+
+-- Favorite meals: one-tap re-logging
+CREATE TABLE IF NOT EXISTS food_favorites (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user TEXT NOT NULL,
+  name TEXT NOT NULL,
+  calories INTEGER NOT NULL DEFAULT 0,
+  protein INTEGER NOT NULL DEFAULT 0,
+  carbs INTEGER NOT NULL DEFAULT 0,
+  fat INTEGER NOT NULL DEFAULT 0
+);
+
+-- AI usage: daily call count so a leaked URL can't run up the Anthropic bill
+CREATE TABLE IF NOT EXISTS ai_usage (
+  user TEXT NOT NULL,
+  date TEXT NOT NULL,
+  calls INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (user, date)
+);

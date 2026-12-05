@@ -536,6 +536,84 @@ html, body { height:100%; background:var(--black); color:var(--white); font-fami
 .qa-field input:focus, .qa-field textarea:focus { outline:none; border-color:var(--red); }
 .qa-field textarea { font-family:'DM Sans',sans-serif; resize:none; min-height:80px; }
 .qa-row { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+
+/* ── EXERCISE CARD EXTRAS ── */
+.ex-card-hdr-l { display:flex; align-items:center; gap:10px; min-width:0; cursor:pointer; flex:1; }
+.ex-group { font-family:'DM Mono',monospace; font-size:0.5rem; letter-spacing:0.08em; color:var(--red); border:1px solid var(--g4); border-radius:4px; padding:3px 5px; flex-shrink:0; }
+.ex-info-ic { color:var(--g5); font-size:0.9rem; margin-left:4px; vertical-align:middle; }
+.ex-hint { padding:8px 16px 0; font-family:'DM Mono',monospace; font-size:0.52rem; letter-spacing:0.06em; color:var(--g6); line-height:1.6; }
+.ex-hint .nxt { color:var(--gold); }
+.ex-hint .up { color:var(--green); }
+.set-inp.prefill::placeholder { color:var(--g6); }
+
+/* ── EXERCISE SHEET ── */
+.ex-sheet-imgs { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:4px 0 6px; }
+.ex-sheet-imgs img { width:100%; aspect-ratio:3/2; object-fit:cover; border-radius:8px; background:var(--g2); }
+.ex-img-note { font-family:'DM Mono',monospace; font-size:0.5rem; letter-spacing:0.06em; color:var(--g5); margin-bottom:10px; }
+.ex-sec-lbl { font-family:'DM Mono',monospace; font-size:0.55rem; letter-spacing:0.15em; color:var(--red); text-transform:uppercase; margin:16px 0 8px; }
+.ex-steps { padding-left:18px; display:flex; flex-direction:column; gap:8px; }
+.ex-steps li { font-size:0.82rem; color:var(--g7); line-height:1.45; }
+.ex-cues { display:flex; flex-wrap:wrap; gap:6px; }
+.ex-cue { padding:5px 10px; background:var(--g2); border:1px solid var(--g3); border-radius:14px; font-size:0.72rem; color:var(--white); }
+.ex-back { margin-top:12px; padding:10px 12px; border-left:3px solid var(--gold); background:var(--g2); border-radius:0 8px 8px 0; font-size:0.78rem; color:var(--g7); line-height:1.45; }
+.ex-back b { color:var(--gold); font-weight:600; }
+.ex-stats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; }
+.ex-sess { display:flex; justify-content:space-between; gap:10px; padding:9px 12px; background:var(--g2); border-radius:8px; margin-bottom:6px; }
+.ex-sess-d { font-family:'DM Mono',monospace; font-size:0.55rem; color:var(--g5); flex-shrink:0; }
+.ex-sess-v { font-family:'DM Mono',monospace; font-size:0.6rem; color:var(--g7); text-align:right; }
+.ex-sess-v .pr { color:var(--gold); }
+
+/* ── TOAST ── */
+.toast { position:fixed; left:50%; top:calc(16px + env(safe-area-inset-top, 0px)); transform:translate(-50%,-150%); background:var(--gold); color:var(--black); font-family:'Bebas Neue',sans-serif; font-size:1.1rem; letter-spacing:0.08em; padding:10px 18px; border-radius:24px; z-index:400; transition:transform 0.3s ease; white-space:nowrap; max-width:calc(100% - 32px); overflow:hidden; text-overflow:ellipsis; }
+.toast.show { transform:translate(-50%,0); }
+.toast.plain { background:var(--g3); color:var(--white); font-family:'DM Mono',monospace; font-size:0.62rem; letter-spacing:0.08em; }
+
+/* ── FUEL PAGE ── */
+.macro-row { margin-bottom:14px; }
+.macro-top { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px; }
+.macro-name { font-family:'DM Mono',monospace; font-size:0.55rem; letter-spacing:0.12em; color:var(--g6); text-transform:uppercase; }
+.macro-val { font-family:'Bebas Neue',sans-serif; font-size:1.4rem; letter-spacing:0.04em; }
+.macro-val .of { font-size:0.9rem; color:var(--g5); }
+.macro-bar { height:8px; background:var(--g3); border-radius:4px; overflow:hidden; }
+.macro-fill { height:100%; border-radius:4px; transition:width 0.4s ease; }
+.macro-left { font-family:'DM Mono',monospace; font-size:0.5rem; letter-spacing:0.08em; color:var(--g5); margin-top:5px; text-transform:uppercase; }
+.macro-mini { display:flex; gap:16px; font-family:'DM Mono',monospace; font-size:0.58rem; color:var(--g6); }
+.food-inp-row { display:flex; gap:8px; align-items:stretch; }
+.food-cam { width:52px; flex-shrink:0; background:var(--g2); border:1px solid var(--g3); border-radius:8px; color:var(--g6); font-size:1.3rem; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+.food-cam.has { border-color:var(--green); color:var(--green); }
+.food-photo { display:none; position:relative; margin-top:10px; width:96px; }
+.food-photo.show { display:block; }
+.food-photo img { width:96px; height:96px; object-fit:cover; border-radius:8px; }
+.food-btns { display:grid; grid-template-columns:1fr auto; gap:8px; margin-top:10px; }
+.food-manual { padding:14px 16px; background:var(--g3); border:none; border-radius:8px; font-family:'DM Mono',monospace; font-size:0.58rem; letter-spacing:0.1em; color:var(--g6); cursor:pointer; text-transform:uppercase; }
+.save-btn:disabled { opacity:0.5; }
+.fav-chips { display:flex; flex-wrap:wrap; gap:8px; }
+.fav-chip { display:flex; align-items:center; gap:8px; padding:8px 8px 8px 12px; background:var(--g2); border:1px solid var(--g3); border-radius:18px; cursor:pointer; }
+.fav-chip:active { border-color:var(--red); }
+.fav-chip-n { font-size:0.75rem; color:var(--white); }
+.fav-chip-m { font-family:'DM Mono',monospace; font-size:0.5rem; color:var(--g5); }
+.fav-chip-x { background:none; border:none; color:var(--g4); font-size:0.75rem; cursor:pointer; padding:2px 4px; }
+.meal-row { display:flex; align-items:center; gap:10px; padding:10px 12px; background:var(--g2); border-radius:8px; margin-bottom:6px; }
+.meal-main { flex:1; min-width:0; }
+.meal-n { font-size:0.8rem; color:var(--white); }
+.meal-m { font-family:'DM Mono',monospace; font-size:0.52rem; color:var(--g5); margin-top:3px; letter-spacing:0.04em; }
+.meal-ic { background:none; border:none; color:var(--g5); font-size:1rem; cursor:pointer; padding:4px; }
+.meal-ic.on { color:var(--gold); }
+.est-items { background:var(--g2); border-radius:8px; padding:4px 12px; margin-bottom:12px; }
+.est-item { display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-bottom:1px solid var(--g3); font-size:0.75rem; color:var(--g7); }
+.est-item:last-child { border-bottom:none; }
+.est-item span:last-child { font-family:'DM Mono',monospace; font-size:0.55rem; color:var(--g5); text-align:right; flex-shrink:0; }
+.est-note { font-size:0.72rem; color:var(--g6); margin-bottom:12px; line-height:1.4; }
+.est-note b { color:var(--gold); font-weight:600; }
+.qa-row4 { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:8px; }
+.qa-check { display:flex; align-items:center; gap:8px; font-family:'DM Mono',monospace; font-size:0.55rem; letter-spacing:0.1em; color:var(--g6); text-transform:uppercase; margin:4px 0 14px; cursor:pointer; }
+.qa-check input { width:18px; height:18px; accent-color:var(--red); }
+.cal-chart { display:flex; align-items:flex-end; gap:6px; height:80px; position:relative; margin-bottom:6px; }
+.cal-target { position:absolute; left:0; right:0; border-top:1px dashed var(--g5); }
+.strength-row { display:flex; justify-content:space-between; align-items:center; padding:10px 12px; background:var(--g2); border-radius:8px; margin-bottom:6px; cursor:pointer; }
+.strength-n { font-size:0.78rem; color:var(--g7); }
+.strength-v { font-family:'DM Mono',monospace; font-size:0.58rem; color:var(--g6); text-align:right; }
+.strength-v .up { color:var(--green); }
 </style>
 </head>
 <body>
@@ -640,6 +718,49 @@ html, body { height:100%; background:var(--black); color:var(--white); font-fami
       </div>
     </div>
 
+    <!-- FUEL -->
+    <div id="pg-fuel" class="page">
+      <div class="pg-hdr">
+        <div class="pg-hdr-row">
+          <div><div class="pg-title">Fuel <em>Right.</em></div><div class="pg-sub" id="fuelSub">// Calories + protein</div></div>
+        </div>
+      </div>
+      <div style="padding:16px 20px 0">
+        <div class="track-card">
+          <div class="tc-lbl">// Today</div>
+          <div id="macroMount"></div>
+          <div class="macro-mini" id="macroMini"></div>
+        </div>
+        <div class="track-card">
+          <div class="tc-lbl">// Log a Meal</div>
+          <div class="food-inp-row">
+            <textarea class="notes-area" id="foodText" style="min-height:64px" placeholder="What did you eat? e.g. 3 eggs, 2 slices sourdough, protein shake w/ 2 scoops"></textarea>
+            <div class="food-cam" id="foodCamBtn" onclick="document.getElementById('foodImgInput').click()"><i class="ph ph-camera"></i></div>
+          </div>
+          <input type="file" id="foodImgInput" accept="image/*" style="display:none">
+          <div class="food-photo" id="foodPhoto"><img id="foodPhotoImg" alt=""><button class="swim-img-del" onclick="clearFoodPhoto()">&#10005;</button></div>
+          <div class="food-btns">
+            <button class="save-btn" id="foodEstBtn" onclick="estimateFood()"><i class="ph ph-sparkle"></i> Estimate with AI</button>
+            <button class="food-manual" onclick="openFoodSheet(null)">Manual</button>
+          </div>
+        </div>
+        <div class="track-card">
+          <div class="tc-lbl">// Favorites &middot; tap to log</div>
+          <div class="fav-chips" id="favMount"><div class="wlog-empty">Star a meal to save it here</div></div>
+        </div>
+        <div class="track-card">
+          <div class="tc-lbl">// Today's Meals</div>
+          <div id="mealMount"><div class="wlog-empty">Nothing logged yet</div></div>
+        </div>
+        <div class="track-card">
+          <div class="tc-lbl">// Last 7 Days</div>
+          <div class="cal-chart" id="calChart"></div>
+          <div class="wlog-list" id="calList"></div>
+        </div>
+      </div>
+      <div class="sec-gap"></div>
+    </div>
+
     <!-- TRACK -->
     <div id="pg-track" class="page">
       <div class="pg-hdr">
@@ -661,6 +782,10 @@ html, body { height:100%; background:var(--black); color:var(--white); font-fami
           <div class="tc-lbl">// Last 14 Days</div>
           <div class="mini-chart" id="miniChart"><div style="font-family:'DM Mono',monospace;font-size:0.58rem;color:var(--g5);align-self:center">No data yet</div></div>
           <div class="wlog-list" id="wlogList"><div class="wlog-empty">No entries yet</div></div>
+        </div>
+        <div class="track-card">
+          <div class="tc-lbl">// Strength &middot; best set, first &rarr; now</div>
+          <div id="strengthMount"><div class="wlog-empty">Log some sets to see progress</div></div>
         </div>
         <div class="track-card">
           <div class="tc-lbl">// Today's Notes</div>
@@ -734,6 +859,40 @@ html, body { height:100%; background:var(--black); color:var(--white); font-fami
   </div>
 </div>
 
+<!-- EXERCISE SHEET -->
+<div class="hist-sheet" id="exSheet" onclick="if(event.target===this)closeExSheet()">
+  <div class="hist-inner" style="max-height:90vh">
+    <div class="hist-hdr">
+      <div><h3 id="exSheetTitle"></h3><p id="exSheetSub"></p></div>
+      <button class="hist-close" onclick="closeExSheet()">&#10005;</button>
+    </div>
+    <div class="hist-scroll" id="exSheetBody"></div>
+  </div>
+</div>
+
+<!-- MEAL CONFIRM SHEET -->
+<div class="qa-bg" id="foodSheet" onclick="if(event.target===this)closeFoodSheet()">
+  <div class="qa-sheet">
+    <div class="qa-handle"></div>
+    <div class="qa-title" id="foodSheetTitle" style="margin-bottom:12px">Log Meal</div>
+    <div id="foodSheetItems"></div>
+    <div class="qa-field"><label>Meal</label><input id="fsName" type="text" placeholder="e.g. Super protein shake"></div>
+    <div class="qa-row4">
+      <div class="qa-field"><label>Cal</label><input id="fsCal" type="number" inputmode="numeric"></div>
+      <div class="qa-field"><label>Protein</label><input id="fsP" type="number" inputmode="numeric"></div>
+      <div class="qa-field"><label>Carbs</label><input id="fsC" type="number" inputmode="numeric"></div>
+      <div class="qa-field"><label>Fat</label><input id="fsF" type="number" inputmode="numeric"></div>
+    </div>
+    <label class="qa-check"><input type="checkbox" id="fsFav"> Save as favorite</label>
+    <div class="modal-btns">
+      <button class="modal-save" onclick="saveFoodSheet()">Log It</button>
+      <button class="modal-cancel" onclick="closeFoodSheet()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
 <!-- FAB (conditionally shown) -->
 <button class="fab" id="fabBtn" onclick="toggleQuickAdd()" style="display:none"><i class="ph ph-plus"></i></button>
 
@@ -759,6 +918,7 @@ html, body { height:100%; background:var(--black); color:var(--white); font-fami
 </div>
 
 <script src="/config.js"></script>
+<script src="/exercises.js"></script>
 <script>
 document.title = CONFIG.title;
 
@@ -832,6 +992,9 @@ function renderQuote() {
   document.getElementById('quoteMount').innerHTML = `<div class="q-txt">${CONFIG.quote}</div>`;
 }
 
+function exName(ex) { return (EXERCISES[ex.ex] && EXERCISES[ex.ex].name) || ex.ex; }
+function prTypeFor(ex) { return ex.inputs === 'none' ? 'none' : ex.inputs === 'reps' ? 'reps' : ex.inputs === 'time' ? 'time' : 'weight'; }
+
 function renderWorkouts() {
   // Render day pills
   const pillsMount = document.getElementById('dayPillsMount');
@@ -848,43 +1011,47 @@ function renderWorkouts() {
     html += `<div id="wd-${key}" class="workout-day${idx===0?' active':''}">`;
     let inPT = false;
     day.exercises.forEach(ex => {
+      const name = exName(ex);
+      const prType = prTypeFor(ex);
       // PT label
       if (ex.label && !inPT) {
         html += `<div class="pt-label">${ex.label}</div>`;
         inPT = true;
       }
+      const hdrL = `<div class="ex-card-hdr-l" onclick="openExSheet('${ex.ex}')">
+          ${ex.group ? `<span class="ex-group">${ex.group}</span>` : ''}
+          <div style="min-width:0"><div class="ex-card-name">${name}<i class="ph ph-info ex-info-ic"></i></div><div class="ex-card-target">${ex.target}</div></div>
+        </div>`;
       if (ex.inputs === 'none') {
         // Simple toggle card (no sets)
-        html += `<div class="ex-card" data-exercise="${ex.name}" data-pr-type="${ex.prType}">
-          <div class="ex-card-hdr"><div><div class="ex-card-name">${ex.name}</div><div class="ex-card-target">${ex.target}</div></div><div class="set-check" onclick="toggleSet(this)" style="flex-shrink:0">\u2713</div></div>
+        html += `<div class="ex-card" data-exercise="${name}" data-ex="${ex.ex}" data-pr-type="none" data-inputs="none">
+          <div class="ex-card-hdr">${hdrL}<div class="set-check" onclick="toggleSet(this)" style="flex-shrink:0">✓</div></div>
         </div>`;
-      } else {
-        // Card with sets
-        const hasPR = ex.prType !== 'none';
-        html += `<div class="ex-card" data-exercise="${ex.name}" data-pr-type="${ex.prType}">
-          <div class="ex-card-hdr"><div><div class="ex-card-name">${ex.name}</div><div class="ex-card-target">${ex.target}</div></div>`;
-        if (hasPR) {
-          html += `<div class="ex-pr-btn" id="prb-${ex.name}">\u2014</div>`;
-        }
-        html += `</div><div class="set-rows">`;
-        for (let s = 1; s <= ex.sets; s++) {
-          html += `<div class="set-row"><span class="set-num">SET ${s}</span>`;
-          if (ex.inputs === 'weight') {
-            html += `<input class="set-inp" type="number" placeholder="lbs"><span class="set-x">\u00d7</span><input class="set-inp" type="number" placeholder="reps">`;
-          } else if (ex.inputs === 'reps') {
-            html += `<input class="set-inp" type="number" placeholder="reps"><span class="set-x"></span><input class="set-inp" style="opacity:0;pointer-events:none" type="number">`;
-          } else if (ex.inputs === 'time') {
-            html += `<input class="set-inp" type="number" placeholder="sec"><span class="set-x"></span><input class="set-inp" style="opacity:0;pointer-events:none" type="number">`;
-          }
-          html += `<div class="set-check" onclick="toggleSet(this)">\u2713</div></div>`;
-        }
-        html += `</div></div>`;
+        return;
       }
+      html += `<div class="ex-card" data-exercise="${name}" data-ex="${ex.ex}" data-pr-type="${prType}" data-inputs="${ex.inputs}">
+        <div class="ex-card-hdr">${hdrL}<div class="ex-pr-btn" id="prb-${name}">—</div></div>
+        <div class="ex-hint" id="hint-${ex.ex}"></div>
+        <div class="set-rows">`;
+      for (let s = 1; s <= ex.sets; s++) {
+        html += `<div class="set-row" data-set="${s}"><span class="set-num">SET ${s}</span>`;
+        if (ex.inputs === 'weight') {
+          html += `<input class="set-inp" data-f="weight" type="number" inputmode="decimal" placeholder="lbs"><span class="set-x">×</span><input class="set-inp" data-f="reps" type="number" inputmode="numeric" placeholder="reps">`;
+        } else if (ex.inputs === 'carry') {
+          html += `<input class="set-inp" data-f="weight" type="number" inputmode="decimal" placeholder="lbs"><span class="set-x">×</span><input class="set-inp" data-f="seconds" type="number" inputmode="numeric" placeholder="sec">`;
+        } else if (ex.inputs === 'reps') {
+          html += `<input class="set-inp" data-f="reps" type="number" inputmode="numeric" placeholder="reps">`;
+        } else if (ex.inputs === 'time') {
+          html += `<input class="set-inp" data-f="seconds" type="number" inputmode="numeric" placeholder="sec">`;
+        }
+        html += `<div class="set-check" onclick="toggleSet(this)">✓</div></div>`;
+      }
+      html += `</div></div>`;
     });
     // PR section per workout day
     const prListId = 'prList' + key.charAt(0).toUpperCase() + key.slice(1);
     html += `<div class="sec-gap"></div>
-      <div class="pr-section"><div class="pr-section-hdr"><h4>Personal Records</h4><p>// Auto-tracked from your sets</p></div><div id="${prListId}"><div class="pr-empty">No PRs yet \u2014 crush a set.</div></div></div>
+      <div class="pr-section"><div class="pr-section-hdr"><h4>Personal Records</h4><p>// Auto-tracked from your sets · tap a name for history</p></div><div id="${prListId}"><div class="pr-empty">No PRs yet — crush a set.</div></div></div>
       <div class="sec-gap"></div>
     </div>`;
   });
@@ -1005,6 +1172,10 @@ function showPage(id, btn) {
   document.getElementById('pg-'+id).classList.add('active');
   btn.classList.add('active');
 }
+function goPage(id) {
+  const btn = [...document.querySelectorAll('.nav-item')].find(b => b.getAttribute('onclick').includes(`'${id}'`));
+  if (btn) showPage(id, btn);
+}
 function showWorkout(id, pill) {
   document.querySelectorAll('.workout-day').forEach(d=>d.classList.remove('active'));
   document.querySelectorAll('.day-pill').forEach(p=>p.classList.remove('active'));
@@ -1015,64 +1186,308 @@ function toggleBlock(id) { document.getElementById(id).classList.toggle('collaps
 function toggleGoal(el) { el.classList.toggle('done'); }
 function toggleSet(btn) {
   btn.classList.toggle('done');
+  const done = btn.classList.contains('done');
   const row = btn.closest('.set-row');
-  if (row) row.classList.toggle('done');
+  if (row) row.classList.toggle('done', done);
+  const wdEl = btn.closest('.workout-day');
+  const dayKey = wdEl ? wdEl.id.replace('wd-', '') : null;
   // Log lift session for streak tracking — record which workout day the set belongs to
-  if (btn.classList.contains('done')) {
-    const wdEl = btn.closest('.workout-day');
-    const dayKey = wdEl ? wdEl.id.replace('wd-', '') : null;
-    if (!liftSessionLogged || (dayKey && dayKey !== liftSessionDay)) {
-      liftSessionLogged = true;
-      if (dayKey) liftSessionDay = dayKey;
-      liftSessions.add(TODAY);
-      updateStreakDisplay();
-      api.post('/api/lift-sessions', { date: TODAY, workout_day: dayKey });
-    }
+  if (done && (!liftSessionLogged || (dayKey && dayKey !== liftSessionDay))) {
+    liftSessionLogged = true;
+    if (dayKey) liftSessionDay = dayKey;
+    liftSessions.add(TODAY);
+    updateStreakDisplay();
+    api.post('/api/lift-sessions', { date: TODAY, workout_day: dayKey });
   }
-  // Auto-PR detection when marking done
-  if (btn.classList.contains('done')) {
-    const card = btn.closest('.ex-card');
-    if (!card) return;
-    const prType = card.dataset.prType;
-    if (!prType || prType === 'none') return;
-    const exercise = card.dataset.exercise;
-    if (!exercise || !row) return;
-    const inputs = row.querySelectorAll('.set-inp');
-    let newWt = 0, newRp = null;
-    if (prType === 'weight') {
-      newWt = parseFloat(inputs[0]?.value) || 0;
-      newRp = parseInt(inputs[1]?.value) || null;
-      if (!newWt) return;
-    } else if (prType === 'reps') {
-      newRp = parseInt(inputs[0]?.value) || 0;
-      if (!newRp) return;
-    } else if (prType === 'time') {
-      newWt = parseFloat(inputs[0]?.value) || 0;
-      if (!newWt) return;
-    }
-    const cur = prCache[exercise];
-    let isNewPR = false;
-    if (!cur) { isNewPR = true; }
-    else if (prType === 'weight' && (newWt > cur.wt || (newWt === cur.wt && (newRp||0) > (cur.rp||0)))) { isNewPR = true; }
-    else if (prType === 'reps' && newRp > (cur.rp||0)) { isNewPR = true; }
-    else if (prType === 'time' && newWt > (cur.wt||0)) { isNewPR = true; }
-    if (isNewPR) {
-      prCache[exercise] = { wt: newWt, rp: newRp, date: TODAY };
-      api.post('/api/prs', { exercise, weight: newWt, reps: newRp, date: TODAY, pr_type: prType });
-      const badge = document.getElementById('prb-' + exercise);
-      if (badge) {
-        if (prType === 'weight') badge.textContent = 'PR: ' + newWt + (newRp?'\u00d7'+newRp:'') + ' lbs';
-        else if (prType === 'reps') badge.textContent = 'PR: ' + newRp;
-        else if (prType === 'time') badge.textContent = 'PR: ' + newWt + 's';
-        badge.classList.add('has-pr');
-        badge.style.background = '#0a3a1a';
-        badge.style.borderColor = 'var(--green)';
-        setTimeout(() => { badge.style.background = ''; }, 1500);
-      }
-      renderPRLists();
-    }
+  const card = btn.closest('.ex-card');
+  if (!card || !row) return; // toggle-only cards (no sets)
+  const exercise = card.dataset.exercise;
+  const setNum = Number(row.dataset.set);
+  if (!done) {
+    removeSetLocal(exercise, setNum);
+    api.del(`/api/lift-sets?date=${TODAY}&exercise=${encodeURIComponent(exercise)}&set_num=${setNum}`);
+    renderStrength();
+    return;
   }
+  // Empty inputs take the prefilled suggestion, so one tap logs it
+  const vals = {};
+  row.querySelectorAll('.set-inp').forEach(inp => {
+    if (inp.value === '' && inp.classList.contains('prefill')) inp.value = inp.placeholder;
+    vals[inp.dataset.f] = inp.value === '' ? null : Number(inp.value);
+  });
+  const set = { date: TODAY, workout_day: dayKey, exercise, set_num: setNum, weight: vals.weight ?? null, reps: vals.reps ?? null, seconds: vals.seconds ?? null };
+  upsertSetLocal(set);
+  api.post('/api/lift-sets', set);
+  checkPR(card, set);
+  renderStrength();
 }
+
+// ── SET LOG ──
+let liftSets = []; // every logged set: {date, workout_day, exercise, set_num, weight, reps, seconds}
+const EX_BY_NAME = {}; // display name -> { id, cfg }
+Object.values(CONFIG.workoutDays).forEach(day => day.exercises.forEach(ex => {
+  const n = exName(ex);
+  if (!EX_BY_NAME[n]) EX_BY_NAME[n] = { id: ex.ex, cfg: ex };
+}));
+function exCfg(id) {
+  for (const day of Object.values(CONFIG.workoutDays)) {
+    const ex = day.exercises.find(e => e.ex === id);
+    if (ex) return ex;
+  }
+  return null;
+}
+
+function upsertSetLocal(set) {
+  removeSetLocal(set.exercise, set.set_num, set.date);
+  liftSets.push(set);
+}
+function removeSetLocal(exercise, setNum, date = TODAY) {
+  liftSets = liftSets.filter(r => !(r.date === date && r.exercise === exercise && r.set_num === setNum));
+}
+// Sessions for one exercise, oldest first: [{date, sets:[...]}]
+function sessionsFor(exercise) {
+  const byDate = {};
+  liftSets.filter(r => r.exercise === exercise).forEach(r => { (byDate[r.date] = byDate[r.date] || []).push(r); });
+  return Object.keys(byDate).sort().map(date => ({ date, sets: byDate[date].sort((a, b) => a.set_num - b.set_num) }));
+}
+function lastSessionBefore(exercise, date = TODAY) {
+  const past = sessionsFor(exercise).filter(s => s.date < date);
+  return past.length ? past[past.length - 1] : null;
+}
+// Estimated 1-rep max (Epley) — lets 40×8 and 35×12 be compared on one scale
+function e1rm(w, r) { return w ? Math.round(w * (1 + (r || 0) / 30)) : 0; }
+function fmtSet(r, inputs) {
+  if (inputs === 'reps') return `${r.reps ?? '—'}`;
+  if (inputs === 'time') return `${r.seconds ?? '—'}s`;
+  if (inputs === 'carry') return `${r.weight ?? '—'}×${r.seconds ?? '—'}s`;
+  return `${r.weight ?? '—'}×${r.reps ?? '—'}`;
+}
+// Best set of a session as a single number for charts/progress
+function sessionScore(sets, inputs) {
+  if (inputs === 'reps') return Math.max(0, ...sets.map(r => r.reps || 0));
+  if (inputs === 'time') return Math.max(0, ...sets.map(r => r.seconds || 0));
+  if (inputs === 'carry') return Math.max(0, ...sets.map(r => r.weight || 0));
+  return Math.max(0, ...sets.map(r => e1rm(r.weight, r.reps)));
+}
+function bestSet(sets, inputs) {
+  let best = sets[0], bestV = -1;
+  sets.forEach(r => {
+    const v = inputs === 'reps' ? (r.reps || 0) : inputs === 'time' ? (r.seconds || 0)
+      : inputs === 'carry' ? (r.weight || 0) * 1000 + (r.seconds || 0) : e1rm(r.weight, r.reps);
+    if (v > bestV) { bestV = v; best = r; }
+  });
+  return best;
+}
+
+// Progression: what to do this session, based on the last one
+function suggestion(cfg, last) {
+  if (!last) {
+    if (cfg.inputs === 'weight') return { text: `First time — pick a weight you can do ${cfg.range ? cfg.range[0] : 8} reps with 2 left in the tank` };
+    if (cfg.inputs === 'carry') return { text: 'First time — pick a bell you can carry 30s with good posture' };
+    return { text: 'First time — log what you get. This becomes your baseline.' };
+  }
+  const sets = last.sets;
+  if (cfg.inputs === 'reps') {
+    const best = Math.max(0, ...sets.map(r => r.reps || 0));
+    return { text: `Beat ${best} → aim for <span class="nxt">${best + 1}+</span> on your best set`, reps: best };
+  }
+  if (cfg.inputs === 'time') {
+    const best = Math.max(0, ...sets.map(r => r.seconds || 0));
+    return { text: `Beat ${best}s → aim for <span class="nxt">${best + 5}s</span>`, seconds: best + 5 };
+  }
+  const top = Math.max(0, ...sets.map(r => r.weight || 0));
+  if (cfg.inputs === 'carry') {
+    const allLong = sets.length >= cfg.sets && sets.every(r => (r.weight || 0) === top && (r.seconds || 0) >= 40);
+    if (allLong) return { text: `<span class="up">↑ Go up</span> — grab the next bell above ${top} lbs`, up: true };
+    return { text: `Same bell (${top} lbs) → aim for <span class="nxt">+5s</span>`, weight: top };
+  }
+  const [lo, hi] = cfg.range || [8, 12];
+  const topSets = sets.filter(r => (r.weight || 0) === top);
+  const allTop = sets.length >= cfg.sets && topSets.length === sets.length && sets.every(r => (r.reps || 0) >= hi);
+  if (allTop) {
+    if (cfg.kb) return { text: `<span class="up">↑ Go up</span> — you hit ${hi} on every set. Next bell above ${top} lbs, aim ${lo}+ reps`, up: true, reps: lo };
+    return { text: `<span class="up">↑ Go up to ${top + cfg.step} lbs</span> — you hit ${hi} on every set. Aim ${lo}+ reps`, up: true, weight: top + cfg.step, reps: lo };
+  }
+  const minReps = Math.min(...topSets.map(r => r.reps || 0));
+  return { text: `Stay at <span class="nxt">${top} lbs</span> → add a rep (goal: ${hi} on every set)`, weight: top, reps: Math.min(minReps + 1, hi) };
+}
+
+// Fill the hint line + input placeholders (prefill) for every card
+function renderHints() {
+  document.querySelectorAll('.ex-card[data-ex]').forEach(card => {
+    const inputs = card.dataset.inputs;
+    if (inputs === 'none') return;
+    const cfg = exCfg(card.dataset.ex);
+    const exercise = card.dataset.exercise;
+    const last = lastSessionBefore(exercise);
+    const sug = suggestion(cfg, last);
+    const hint = card.querySelector('.ex-hint');
+    if (hint) {
+      let txt = '';
+      if (last) {
+        const d = new Date(last.date + 'T12:00:00');
+        txt += `Last (${MONTHS[d.getMonth()]} ${d.getDate()}): ${last.sets.map(r => fmtSet(r, inputs)).join(' · ')}<br>`;
+      }
+      hint.innerHTML = txt + sug.text;
+    }
+    card.querySelectorAll('.set-row').forEach((row, i) => {
+      const prev = last ? (last.sets[i] || last.sets[last.sets.length - 1]) : null;
+      row.querySelectorAll('.set-inp').forEach(inp => {
+        const f = inp.dataset.f;
+        let v = null;
+        if (f === 'weight') v = sug.weight ?? (sug.up ? null : prev && prev.weight);
+        else if (f === 'reps') v = sug.reps ?? (prev && prev.reps);
+        else if (f === 'seconds') v = sug.seconds ?? (prev && prev.seconds);
+        if (v != null) { inp.placeholder = v; inp.classList.add('prefill'); }
+      });
+    });
+  });
+}
+
+// Put today's already-logged sets back on the cards (survives refresh)
+function restoreTodaySets() {
+  liftSets.filter(r => r.date === TODAY).forEach(r => {
+    const scope = (r.workout_day && document.getElementById('wd-' + r.workout_day)) || document;
+    const card = [...scope.querySelectorAll('.ex-card')].find(c => c.dataset.exercise === r.exercise);
+    if (!card) return;
+    const row = card.querySelector(`.set-row[data-set="${r.set_num}"]`);
+    if (!row) return;
+    row.querySelectorAll('.set-inp').forEach(inp => { const v = r[inp.dataset.f]; if (v != null) inp.value = v; });
+    row.classList.add('done');
+    row.querySelector('.set-check').classList.add('done');
+  });
+}
+
+async function loadLiftSets() {
+  liftSets = await api.get('/api/lift-sets');
+  renderHints();
+  restoreTodaySets();
+  renderStrength();
+}
+
+// ── PR DETECTION ──
+function prLabel(inputs, pr) {
+  if (inputs === 'reps') return pr.rp + ' reps';
+  if (inputs === 'time') return pr.wt + 's';
+  if (inputs === 'carry') return pr.wt + ' lbs' + (pr.rp ? ' × ' + pr.rp + 's' : '');
+  return pr.wt + (pr.rp ? '×' + pr.rp : '') + ' lbs';
+}
+function checkPR(card, set) {
+  const prType = card.dataset.prType;
+  const inputs = card.dataset.inputs;
+  if (!prType || prType === 'none') return;
+  const exercise = card.dataset.exercise;
+  let newWt = 0, newRp = null;
+  if (inputs === 'weight') { newWt = set.weight || 0; newRp = set.reps; if (!newWt) return; }
+  else if (inputs === 'carry') { newWt = set.weight || 0; newRp = set.seconds; if (!newWt) return; }
+  else if (inputs === 'reps') { newRp = set.reps || 0; if (!newRp) return; }
+  else if (inputs === 'time') { newWt = set.seconds || 0; if (!newWt) return; }
+  const cur = prCache[exercise];
+  let isNewPR = false;
+  if (!cur) { isNewPR = true; }
+  else if (prType === 'weight' && (newWt > cur.wt || (newWt === cur.wt && (newRp||0) > (cur.rp||0)))) { isNewPR = true; }
+  else if (prType === 'reps' && newRp > (cur.rp||0)) { isNewPR = true; }
+  else if (prType === 'time' && newWt > (cur.wt||0)) { isNewPR = true; }
+  if (!isNewPR) return;
+  const first = !cur;
+  prCache[exercise] = { wt: newWt, rp: newRp, date: TODAY };
+  api.post('/api/prs', { exercise, weight: newWt, reps: newRp, date: TODAY, pr_type: prType });
+  const badge = document.getElementById('prb-' + exercise);
+  if (badge) {
+    badge.textContent = 'PR: ' + prLabel(inputs, prCache[exercise]);
+    badge.classList.add('has-pr');
+    badge.style.background = '#0a3a1a';
+    setTimeout(() => { badge.style.background = ''; }, 1500);
+  }
+  if (!first) showToast('⭐ New PR — ' + exercise + ' ' + prLabel(inputs, prCache[exercise]));
+  renderPRLists();
+}
+
+let toastTimer;
+function showToast(msg, plain) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.toggle('plain', !!plain);
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+// ── EXERCISE SHEET (how-to + history) ──
+async function openExSheet(id) {
+  const info = EXERCISES[id] || { name: id, steps: [], cues: [] };
+  const cfg = exCfg(id) || { inputs: 'none', target: '' };
+  document.getElementById('exSheetTitle').textContent = info.name;
+  document.getElementById('exSheetSub').textContent = '// ' + cfg.target;
+  let html = '';
+  if (info.img) {
+    html += `<div class="ex-sheet-imgs">${[0, 1].slice(0, info.img).map(n => `<img src="/img/exercises/${id}-${n}.jpg" alt="${info.name} ${n ? 'end' : 'start'} position" loading="lazy">`).join('')}</div>`;
+    html += `<div class="ex-img-note">${info.imgNote ? info.imgNote : 'Start → finish'}</div>`;
+  }
+  html += `<div class="ex-sec-lbl">// How to</div><ol class="ex-steps">${info.steps.map(t => `<li>${t}</li>`).join('')}</ol>`;
+  if (info.cues && info.cues.length) html += `<div class="ex-sec-lbl">// Cues</div><div class="ex-cues">${info.cues.map(c => `<span class="ex-cue">${c}</span>`).join('')}</div>`;
+  if (info.back) html += `<div class="ex-back"><b>Back:</b> ${info.back}</div>`;
+  if (cfg.inputs !== 'none') {
+    html += `<div class="ex-sec-lbl">// Your history</div><div id="exHist"><div class="wlog-empty">Loading...</div></div>`;
+  }
+  document.getElementById('exSheetBody').innerHTML = html + '<div class="sec-gap"></div>';
+  document.getElementById('exSheetBody').scrollTop = 0;
+  document.getElementById('exSheet').classList.add('show');
+  if (cfg.inputs !== 'none') renderExHistory(info.name, cfg);
+}
+function closeExSheet() { document.getElementById('exSheet').classList.remove('show'); }
+
+async function renderExHistory(exercise, cfg) {
+  const el = document.getElementById('exHist');
+  const inputs = cfg.inputs;
+  const sessions = sessionsFor(exercise);
+  const prHist = (await api.get('/api/pr-history')).filter(r => r.exercise === exercise);
+  const prDates = new Set(prHist.map(r => r.date));
+  const pr = prCache[exercise];
+  if (!sessions.length && !pr) { el.innerHTML = '<div class="wlog-empty">No sets logged yet</div>'; return; }
+  const scoreLbl = inputs === 'reps' ? 'Best reps' : inputs === 'time' ? 'Best time' : inputs === 'carry' ? 'Heaviest' : 'Est. 1RM';
+  const scores = sessions.map(s => sessionScore(s.sets, inputs));
+  const unit = inputs === 'reps' ? '' : inputs === 'time' ? 's' : ' lbs';
+  let html = `<div class="ex-stats">
+    <div class="wstat"><div class="wstat-lbl">PR</div><div class="wstat-val gld" style="font-size:1.05rem">${pr ? prLabel(inputs, pr) : '—'}</div></div>
+    <div class="wstat"><div class="wstat-lbl">${scoreLbl}</div><div class="wstat-val" style="font-size:1.05rem">${scores.length ? Math.max(...scores) + unit : '—'}</div></div>
+    <div class="wstat"><div class="wstat-lbl">Sessions</div><div class="wstat-val" style="font-size:1.05rem">${sessions.length}</div></div>
+  </div>`;
+  const recent = sessions.slice(-12);
+  if (recent.length > 1) {
+    const vals = recent.map(s => sessionScore(s.sets, inputs));
+    const mn = Math.min(...vals) * 0.9, mx = Math.max(...vals), rng = mx - mn || 1;
+    html += `<div class="ex-sec-lbl">// ${scoreLbl} by session</div><div class="mini-chart">${recent.map((s, i) => {
+      const d = new Date(s.date + 'T12:00:00');
+      return `<div class="mc-bar-w"><div class="mc-bar${i === recent.length - 1 ? ' cur' : ''}" style="height:${Math.max((vals[i] - mn) / rng * 100, 6)}%" title="${vals[i]}${unit}"></div><div class="mc-lbl">${MONTHS[d.getMonth()].slice(0,1)}${d.getDate()}</div></div>`;
+    }).join('')}</div>`;
+  }
+  html += `<div class="ex-sec-lbl">// Sessions</div>`;
+  html += sessions.slice().reverse().slice(0, 12).map(s => {
+    const d = new Date(s.date + 'T12:00:00');
+    const star = prDates.has(s.date) ? ' <span class="pr">⭐ PR</span>' : '';
+    return `<div class="ex-sess"><span class="ex-sess-d">${DAYS[d.getDay()].slice(0,3)} ${MONTHS[d.getMonth()]} ${d.getDate()}</span><span class="ex-sess-v">${s.sets.map(r => fmtSet(r, inputs)).join(' · ')}${star}</span></div>`;
+  }).join('') || '<div class="wlog-empty">No sets logged yet</div>';
+  el.innerHTML = html;
+}
+
+// ── STRENGTH PROGRESS (Track page) ──
+function renderStrength() {
+  const el = document.getElementById('strengthMount');
+  if (!el) return;
+  const rows = Object.entries(EX_BY_NAME).filter(([, v]) => v.cfg.inputs !== 'none').map(([name, v]) => {
+    const sessions = sessionsFor(name);
+    if (!sessions.length) return '';
+    const inputs = v.cfg.inputs;
+    const first = bestSet(sessions[0].sets, inputs), latest = bestSet(sessions[sessions.length - 1].sets, inputs);
+    const a = sessionScore(sessions[0].sets, inputs), b = sessionScore(sessions[sessions.length - 1].sets, inputs);
+    const pct = a ? Math.round((b - a) / a * 100) : 0;
+    const change = sessions.length > 1 ? ` <span class="${pct > 0 ? 'up' : ''}">${pct > 0 ? '↑' : ''}${pct}%</span>` : '';
+    return `<div class="strength-row" onclick="openExSheet('${v.id}')"><span class="strength-n">${name}</span><span class="strength-v">${sessions.length > 1 ? fmtSet(first, inputs) + ' → ' : ''}${fmtSet(latest, inputs)}${change}</span></div>`;
+  }).join('');
+  el.innerHTML = rows || '<div class="wlog-empty">Log some sets to see progress</div>';
+}
+
 function updateProgress() {
   const all=document.querySelectorAll('#pg-today .task-row');
   const done=document.querySelectorAll('#pg-today .task-row.done');
@@ -1307,15 +1722,15 @@ function copyWorkoutSummary() {
       return;
     }
     const sets = [];
+    const inputs = card.dataset.inputs;
     setRows.forEach(row => {
       if (!row.classList.contains('done')) return;
-      const inps = row.querySelectorAll('.set-inp');
-      const v1 = inps[0] ? inps[0].value : '';
-      const v2 = inps[1] ? inps[1].value : '';
-      const kind = inps[0] ? inps[0].placeholder : '';
-      if (kind === 'lbs' && v1) sets.push(v2 ? `${v1} lbs × ${v2}` : `${v1} lbs`);
-      else if (kind === 'reps' && v1) sets.push(`${v1} reps`);
-      else if (kind === 'sec' && v1) sets.push(`${v1}s`);
+      const v = {};
+      row.querySelectorAll('.set-inp').forEach(inp => { v[inp.dataset.f] = inp.value; });
+      if (inputs === 'weight' && v.weight) sets.push(v.reps ? `${v.weight} lbs × ${v.reps}` : `${v.weight} lbs`);
+      else if (inputs === 'carry' && v.weight) sets.push(v.seconds ? `${v.weight} lbs × ${v.seconds}s` : `${v.weight} lbs`);
+      else if (inputs === 'reps' && v.reps) sets.push(`${v.reps} reps`);
+      else if (inputs === 'time' && v.seconds) sets.push(`${v.seconds}s`);
       else sets.push('done');
     });
     if (!sets.length) { lines.push(`- ${name} (${target}): skipped`); return; }
@@ -1329,12 +1744,7 @@ function copyWorkoutSummary() {
     const ex = card.dataset.exercise;
     const pr = prCache[ex];
     if (!pr) return;
-    const prType = card.dataset.prType;
-    let val;
-    if (prType === 'reps') val = pr.rp + ' reps';
-    else if (prType === 'time') val = pr.wt + 's';
-    else val = pr.wt + (pr.rp ? '×' + pr.rp : '') + ' lbs';
-    prLines.push(`- ${ex}: ${val} (${pr.date})`);
+    prLines.push(`- ${ex}: ${prLabel(card.dataset.inputs, pr)} (${pr.date})`);
   });
   if (prLines.length) lines.push('', 'Current PRs:', ...prLines);
 
@@ -1374,33 +1784,24 @@ async function renderPRs() {
     const badge=document.getElementById('prb-'+ex);
     if(badge){
       const card=badge.closest('.ex-card');
-      const prType=card?card.dataset.prType:'weight';
-      if(prType==='reps') badge.textContent='PR: '+rp;
-      else if(prType==='time') badge.textContent='PR: '+wt+'s';
-      else badge.textContent='PR: '+wt+(rp?'\u00d7'+rp:'')+' lbs';
+      badge.textContent='PR: '+prLabel(card?card.dataset.inputs:'weight', prCache[ex]);
       badge.classList.add('has-pr');
     }
   });
   renderPRLists();
 }
 function renderPRLists() {
-  const entries=Object.entries(prCache);
-  const html=entries.length===0
-    ?'<div class="pr-empty">No PRs yet \u2014 crush a set.</div>'
-    :entries.map(([ex,{wt,rp,date}])=>{
-      const card=document.querySelector(`[data-exercise="${ex}"]`);
-      const prType=card?card.dataset.prType:'weight';
-      let val;
-      if(prType==='reps') val=rp+' reps';
-      else if(prType==='time') val=wt+'s';
-      else val=wt+(rp?'\u00d7'+rp:'')+' lbs';
-      return `<div class="pr-row"><span class="pr-ex-name">${ex}</span><span class="pr-val">${val} <span style="font-size:0.5rem;color:var(--g5)">${date}</span></span></div>`;
-    }).join('');
-  // Update all PR list containers for each workout day
+  // Each workout day lists PRs for its own exercises (old/retired exercises drop off)
   CONFIG.workoutCycle.forEach(key => {
     const id = 'prList' + key.charAt(0).toUpperCase() + key.slice(1);
     const el = document.getElementById(id);
-    if (el) el.innerHTML = html;
+    if (!el) return;
+    const rows = CONFIG.workoutDays[key].exercises.map(ex => {
+      const name = exName(ex), pr = prCache[name];
+      if (!pr) return '';
+      return `<div class="pr-row" onclick="openExSheet('${ex.ex}')" style="cursor:pointer"><span class="pr-ex-name">${name}</span><span class="pr-val">${prLabel(ex.inputs, pr)} <span style="font-size:0.5rem;color:var(--g5)">${pr.date}</span></span></div>`;
+    }).join('');
+    el.innerHTML = rows || '<div class="pr-empty">No PRs yet — crush a set.</div>';
   });
 }
 
@@ -1597,6 +1998,206 @@ async function renderSwimHistory() {
   }).join('');
 }
 
+// ── FOOD ──
+const NUT = CONFIG.nutrition || { calories: 1800, protein: 160 };
+let foodWeek = [], foodFavs = [], foodPhoto = null, foodSheetSource = 'manual';
+
+function dayKey(offset) {
+  const d = new Date(TODAY + 'T12:00:00');
+  d.setDate(d.getDate() + offset);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function sumMacros(rows) {
+  return rows.reduce((t, r) => ({ calories: t.calories + r.calories, protein: t.protein + r.protein, carbs: t.carbs + r.carbs, fat: t.fat + r.fat }), { calories: 0, protein: 0, carbs: 0, fat: 0 });
+}
+function escHtml(t) { return String(t).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
+
+async function loadFood() {
+  foodWeek = await api.get(`/api/food?from=${dayKey(-6)}&to=${TODAY}`);
+  renderFood();
+}
+async function loadFavs() {
+  foodFavs = await api.get('/api/food/favorites');
+  renderFavs();
+}
+
+function renderFood() {
+  const today = foodWeek.filter(r => r.date === TODAY);
+  const t = sumMacros(today);
+  const calPct = Math.min(t.calories / NUT.calories * 100, 100);
+  const pPct = Math.min(t.protein / NUT.protein * 100, 100);
+  const over = t.calories > NUT.calories;
+  const calLeft = NUT.calories - t.calories, pLeft = NUT.protein - t.protein;
+  document.getElementById('macroMount').innerHTML = `
+    <div class="macro-row"><div class="macro-top"><span class="macro-name">Calories</span><span class="macro-val">${t.calories} <span class="of">/ ${NUT.calories}</span></span></div>
+      <div class="macro-bar"><div class="macro-fill" style="width:${calPct}%;background:${over ? 'var(--red)' : 'var(--green)'}"></div></div>
+      <div class="macro-left">${calLeft >= 0 ? calLeft + ' left' : -calLeft + ' over'}</div></div>
+    <div class="macro-row"><div class="macro-top"><span class="macro-name">Protein</span><span class="macro-val">${t.protein}g <span class="of">/ ${NUT.protein}g</span></span></div>
+      <div class="macro-bar"><div class="macro-fill" style="width:${pPct}%;background:var(--gold)"></div></div>
+      <div class="macro-left">${pLeft > 0 ? pLeft + 'g to go' : 'Protein goal hit ✓'}</div></div>`;
+  document.getElementById('macroMini').innerHTML = `<span>Carbs ${t.carbs}g</span><span>Fat ${t.fat}g</span><span>${today.length} meal${today.length === 1 ? '' : 's'}</span>`;
+
+  const favNames = new Set(foodFavs.map(f => f.name.toLowerCase()));
+  document.getElementById('mealMount').innerHTML = today.slice().reverse().map(m => `
+    <div class="meal-row">
+      <div class="meal-main"><div class="meal-n">${escHtml(m.name)}</div><div class="meal-m">${m.calories} cal · ${m.protein}p · ${m.carbs}c · ${m.fat}f${m.source === 'ai' ? ' · AI est.' : ''}</div></div>
+      <button class="meal-ic${favNames.has(m.name.toLowerCase()) ? ' on' : ''}" onclick="starMeal(${m.id})" title="Save as favorite"><i class="ph ${favNames.has(m.name.toLowerCase()) ? 'ph-star-fill' : 'ph-star'}"></i></button>
+      <button class="meal-ic" onclick="delMeal(${m.id})" title="Delete">✕</button>
+    </div>`).join('') || '<div class="wlog-empty">Nothing logged yet</div>';
+
+  // Last 7 days
+  const days = [...Array(7)].map((_, i) => dayKey(i - 6));
+  const totals = days.map(d => sumMacros(foodWeek.filter(r => r.date === d)));
+  const mx = Math.max(NUT.calories * 1.2, ...totals.map(x => x.calories));
+  document.getElementById('calChart').innerHTML = `<div class="cal-target" style="bottom:${NUT.calories / mx * 100}%"></div>` + days.map((d, i) => {
+    const dt = new Date(d + 'T12:00:00');
+    const c = totals[i].calories;
+    return `<div class="mc-bar-w"><div class="mc-bar${d === TODAY ? ' cur' : ''}" style="height:${c ? Math.max(c / mx * 100, 4) : 2}%;${c > NUT.calories && d !== TODAY ? 'background:#5a1a10' : ''}"></div><div class="mc-lbl">${DAYS[dt.getDay()].slice(0,1)}</div></div>`;
+  }).join('');
+  const logged = days.map((d, i) => ({ d, t: totals[i] })).filter(x => x.t.calories).reverse();
+  document.getElementById('calList').innerHTML = logged.map(({ d, t }) => {
+    const dt = new Date(d + 'T12:00:00');
+    return `<div class="wlog-row"><span class="wlog-d">${DAYS[dt.getDay()].slice(0,3)}, ${MONTHS[dt.getMonth()]} ${dt.getDate()}</span><span class="wlog-v" style="font-size:0.9rem">${t.calories} cal · <span style="color:${t.protein >= NUT.protein ? 'var(--gold)' : 'inherit'}">${t.protein}g P</span></span></div>`;
+  }).join('') || '<div class="wlog-empty">No meals logged this week</div>';
+
+  // Today metric card
+  const m = document.getElementById('metricFuel');
+  if (m) m.innerHTML = `${t.calories} <span class="unit">cal</span>`;
+  const mSub = document.getElementById('metricFuelSub');
+  if (mSub) mSub.textContent = `${t.protein}g / ${NUT.protein}g protein`;
+  const mBar = document.getElementById('fuelBar');
+  if (mBar) mBar.style.width = calPct + '%';
+}
+
+function renderFavs() {
+  document.getElementById('favMount').innerHTML = foodFavs.map(f => `
+    <div class="fav-chip" onclick="logFav(${f.id})">
+      <div><div class="fav-chip-n">${escHtml(f.name)}</div><div class="fav-chip-m">${f.calories} cal · ${f.protein}p</div></div>
+      <button class="fav-chip-x" onclick="event.stopPropagation();delFav(${f.id})" title="Remove favorite">✕</button>
+    </div>`).join('') || '<div class="wlog-empty">Star a meal to save it here</div>';
+}
+
+// Shrink photos before upload (phone photos are 3–5 MB; ~1024px is plenty for the AI)
+function resizeImage(file, max = 1024) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * scale);
+      c.height = Math.round(img.height * scale);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      resolve(c.toDataURL('image/jpeg', 0.8));
+    };
+    img.onerror = reject;
+    img.src = URL.createObjectURL(file);
+  });
+}
+document.getElementById('foodImgInput').addEventListener('change', async function(e) {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  const dataUrl = await resizeImage(file);
+  foodPhoto = { media_type: 'image/jpeg', data: dataUrl.split(',')[1] };
+  document.getElementById('foodPhotoImg').src = dataUrl;
+  document.getElementById('foodPhoto').classList.add('show');
+  document.getElementById('foodCamBtn').classList.add('has');
+});
+function clearFoodPhoto() {
+  foodPhoto = null;
+  document.getElementById('foodPhoto').classList.remove('show');
+  document.getElementById('foodCamBtn').classList.remove('has');
+}
+
+async function estimateFood() {
+  const text = document.getElementById('foodText').value.trim();
+  if (!text && !foodPhoto) { showToast('Describe the meal or add a photo', true); return; }
+  const btn = document.getElementById('foodEstBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="ph ph-spinner"></i> Estimating...';
+  try {
+    const r = await fetch('/api/food/estimate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, image: foodPhoto, date: TODAY }) });
+    const data = await r.json();
+    if (!r.ok) { showToast(data.error || 'Estimate failed', true); return; }
+    openFoodSheet(data, 'ai');
+  } catch {
+    showToast('Estimate failed — check your connection', true);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="ph ph-sparkle"></i> Estimate with AI';
+  }
+}
+
+function openFoodSheet(data, source) {
+  foodSheetSource = source || 'manual';
+  const d = data || {};
+  document.getElementById('foodSheetTitle').textContent = data ? 'Check the Estimate' : 'Log Meal';
+  let items = '';
+  if (d.items && d.items.length) {
+    items = `<div class="est-items">${d.items.map(i => `<div class="est-item"><span>${escHtml(i.name)} <span style="color:var(--g5)">· ${escHtml(i.portion)}</span></span><span>${i.calories} cal · ${i.protein}p</span></div>`).join('')}</div>`;
+    items += `<div class="est-note"><b>${(d.confidence || '').toUpperCase()} confidence.</b> ${escHtml(d.notes || '')} Adjust the totals if anything looks off.</div>`;
+  }
+  document.getElementById('foodSheetItems').innerHTML = items;
+  document.getElementById('fsName').value = d.name || document.getElementById('foodText').value.trim();
+  document.getElementById('fsCal').value = d.calories ?? '';
+  document.getElementById('fsP').value = d.protein ?? '';
+  document.getElementById('fsC').value = d.carbs ?? '';
+  document.getElementById('fsF').value = d.fat ?? '';
+  document.getElementById('fsFav').checked = false;
+  document.getElementById('foodSheet').classList.add('show');
+}
+function closeFoodSheet() { document.getElementById('foodSheet').classList.remove('show'); }
+
+async function saveFoodSheet() {
+  const meal = {
+    date: TODAY,
+    name: document.getElementById('fsName').value.trim(),
+    calories: Number(document.getElementById('fsCal').value) || 0,
+    protein: Number(document.getElementById('fsP').value) || 0,
+    carbs: Number(document.getElementById('fsC').value) || 0,
+    fat: Number(document.getElementById('fsF').value) || 0,
+    source: foodSheetSource
+  };
+  if (!meal.name) { showToast('Give the meal a name', true); return; }
+  await api.post('/api/food', meal);
+  if (document.getElementById('fsFav').checked) {
+    await api.post('/api/food/favorites', meal);
+    await loadFavs();
+  }
+  closeFoodSheet();
+  document.getElementById('foodText').value = '';
+  clearFoodPhoto();
+  showToast('Logged — ' + meal.calories + ' cal · ' + meal.protein + 'g protein', true);
+  await loadFood();
+}
+
+async function logFav(id) {
+  const f = foodFavs.find(x => x.id === id);
+  if (!f) return;
+  await api.post('/api/food', { date: TODAY, name: f.name, calories: f.calories, protein: f.protein, carbs: f.carbs, fat: f.fat, source: 'favorite' });
+  showToast('Logged ' + f.name, true);
+  await loadFood();
+}
+async function delFav(id) {
+  await api.del('/api/food/favorites/' + id);
+  await loadFavs();
+  renderFood();
+}
+async function delMeal(id) {
+  await api.del('/api/food/' + id);
+  await loadFood();
+}
+async function starMeal(id) {
+  const m = foodWeek.find(x => x.id === id);
+  if (!m) return;
+  const existing = foodFavs.find(f => f.name.toLowerCase() === m.name.toLowerCase());
+  if (existing) await api.del('/api/food/favorites/' + existing.id);
+  else await api.post('/api/food/favorites', m);
+  await loadFavs();
+  renderFood();
+}
+
 // ── QUICK ADD ──
 function toggleQuickAdd() {
   const bg = document.getElementById('qaBg');
@@ -1611,6 +2212,12 @@ function closeQuickAdd() {
   document.getElementById('qa-menu').classList.add('active');
 }
 function showQAMode(mode) {
+  if (mode === 'qa-food') {
+    closeQuickAdd();
+    goPage('fuel');
+    document.getElementById('foodText').focus();
+    return;
+  }
   document.querySelectorAll('.qa-mode').forEach(m => m.classList.remove('active'));
   document.getElementById(mode).classList.add('active');
 }
@@ -1650,8 +2257,9 @@ async function qaSaveSwim() {
   const promises = [
     restoreChecklist(),
     restoreWins(),
-    renderPRs(),
-    loadLiftStreak()
+    renderPRs().then(loadLiftSets),
+    loadLiftStreak(),
+    loadFavs().then(loadFood)
   ];
   if (CONFIG.weight) {
     promises.push(renderWeight());
