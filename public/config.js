@@ -14,19 +14,50 @@ const CONFIG = {
   // Checklist history is stored by position (task_index across all blocks), so reordering tasks
   // needs a migration that remaps past days (see migrate-v6-reorder.sql).
   checklist: [
-    { id:'cl-move', icon:'ph-barbell', name:'Movement', time:'5:30–7:15', tasks:[
+    { id:'cl-move', icon:'ph-barbell', name:'Movement', time:'5:30–7:15', start:'05:30', end:'07:15', color:'#FF5A1F', tasks:[
       'Wake up · water · light lamp','Drive to pool · spiritual podcast (5:40)','Swim 30 min (weekdays)','Lift ~30 min (Mon · Tue · Thu · Fri)','PT block — daily, after the swim','Super protein shake · Vitamins'
     ]},
-    { id:'cl-morning', icon:'ph-sun', name:'Sacred Morning', time:'7:15–8:00', tasks:[
+    { id:'cl-morning', icon:'ph-sun', name:'Sacred Morning', time:'7:15–8:00', start:'07:15', end:'08:00', color:'#D4FF3A', tasks:[
       'Prayer','Scriptures','Journaling / reflection','Plan day · Calendar · Top 3','Duolingo','Make bed · Kids to school'
     ]},
-    { id:'cl-work', icon:'ph-briefcase', name:'Deep Work', time:'9:30–4:30', tasks:[
+    { id:'cl-work', icon:'ph-briefcase', name:'Deep Work', time:'9:30–4:30', start:'09:30', end:'16:30', color:'#3DF5FF', tasks:[
       'Morning deep work block','Harvard study — 30 min','Afternoon work block'
     ]},
-    { id:'cl-eve', icon:'ph-house', name:'Family + Recovery', time:'5:00–9:30', tasks:[
+    { id:'cl-eve', icon:'ph-house', name:'Family + Recovery', time:'5:00–9:30', start:'17:00', end:'21:30', color:'#FF4FD8', tasks:[
       'Dinner — protein + veggie','Family time','Walk 30 min','Kids bedtime + prayers','Super protein shake','Reflection + tomorrow prep','Jamie time · Sleep by 9:30'
+    ]},
+    // Church tasks only show on their days (taskMeta.days) or once a month (taskMeta.monthly).
+    // New tasks go at the END of the checklist: history is stored by position.
+    { id:'cl-church', icon:'ph-church', name:'Church + Service', time:'Sun · Wed · monthly', start:'00:00', end:'23:59', color:'#FFFFFF', tasks:[
+      'Deacons quorum meeting','Prep youth activity','Youth activity','Ministering','Deacons presidency meeting'
     ]}
   ],
+
+  // Per-task behavior, keyed by the task text above (rename a task here too).
+  //   days: [0-6] weekdays it applies (0 = Sun); monthly: once per calendar month
+  //   at: 'HH:MM' own start time (or [{until:'YYYY-MM-DD', at}, {at}] when it changes)
+  //   prompts: questions asked when checked off; list: 'prayer' | 'ministering' quick-add list; scripture: true
+  //   start: what the Start button does — 'workout' (today's lift), 'pt', or a timer {timer:'study'|'swim'|'walk', subject}
+  //   sheet: a custom record sheet — 'quorum' | 'activity' | 'presidency'
+  taskMeta: {
+    'Swim 30 min (weekdays)': { days:[1,2,3,4,5], start:{ timer:'swim' } },
+    'Lift ~30 min (Mon · Tue · Thu · Fri)': { days:[1,2,4,5], start:'workout' },
+    'PT block — daily, after the swim': { start:'pt' },
+    'Drive to pool · spiritual podcast (5:40)': { days:[1,2,3,4,5], prompts:[{ q:'What did you listen to?', ph:'Talk or episode', short:true }] },
+    'Prayer': { list:'prayer' },
+    'Scriptures': { scripture:true },
+    'Journaling / reflection': { prompts:[{ q:'Journal', ph:'How are you, really?', tall:true }] },
+    'Plan day · Calendar · Top 3': { prompts:[{ q:'Top 1', short:true }, { q:'Top 2', short:true }, { q:'Top 3', short:true }] },
+    'Duolingo': { start:{ timer:'study', subject:'Duolingo' } },
+    'Harvard study — 30 min': { start:{ timer:'study', subject:'Harvard' } },
+    'Walk 30 min': { start:{ timer:'walk' } },
+    'Reflection + tomorrow prep': { prompts:[{ q:'What went well?' }, { q:'What will you adjust tomorrow?' }] },
+    'Deacons quorum meeting': { days:[0], at:[{ until:'2026-12-31', at:'14:30' }, { at:'10:00' }], sheet:'quorum' },
+    'Prep youth activity': { days:[3], at:'12:00', sheet:'activity' },
+    'Youth activity': { days:[3], at:'19:00', sheet:'activity' },
+    'Ministering': { monthly:true, list:'ministering' },
+    'Deacons presidency meeting': { monthly:true, sheet:'presidency' }
+  },
 
   wins: [
     'Out the door by 5:40',
@@ -138,12 +169,11 @@ const CONFIG = {
   showSwim: true,
 
   navTabs: [
-    { page:'today', icon:'ph-lightning', label:'Today' },
+    { page:'now', icon:'ph-lightning', label:'Now' },
     { page:'lift', icon:'ph-barbell', label:'Train' },
     { page:'fuel', icon:'ph-fork-knife', label:'Fuel' },
     { page:'track', icon:'ph-chart-bar', label:'Track' },
-    { page:'goals', icon:'ph-target', label:'Goals' },
-    { page:'365', icon:'ph-calendar-check', label:'365' }
+    { page:'you', icon:'ph-user', label:'You' }
   ]
 };
 

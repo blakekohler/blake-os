@@ -10,7 +10,7 @@ const USER = 'blake';
 const TZ = 'America/Denver';
 const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'];
 
-const INSTRUCTIONS = `Blake's Life OS: daily checklist, workouts (sets, PRs, progression), food (calories/macros), study log, back flare log, daily work summary and weight.
+const INSTRUCTIONS = `Blake's Life OS: daily checklist, workouts (sets, PRs, progression), food (calories/macros), study log, back flare log, daily work summary, weight, a spiritual journal (prayer, scriptures, fasting, ministering) and Blake's deacons quorum (he's the deacons quorum advisor).
 Dates are YYYY-MM-DD in Mountain time; leave date out for today. Don't assume today's date or weekday: every tool result includes "today", so read it from there (call get_day if you need it).
 For meals, estimate calories and macros yourself from what Blake describes, then call log_meal.
 For lifting, call get_workout first so you use the program's exercise names and know what to suggest.
@@ -54,7 +54,9 @@ function findExercise(q) {
   const names = (partial.length ? partial : PROGRAM).map(e => e.name);
   throw new UserError(`No single exercise matches "${q}". Use one of: ${[...new Set(names)].join(', ')}`);
 }
-const CHECKLIST = CONFIG.checklist.flatMap(block => block.tasks.map(task => ({ block: block.name, task })));
+const CHECKLIST = CONFIG.checklist.flatMap(block => block.tasks.map(task => ({ block: block.name, task, m: (CONFIG.taskMeta || {})[task] || {} })));
+// Day-specific tasks (church) only count on their weekdays; monthly ones are reported separately
+const appliesOn = (t, date) => !t.m.monthly && (!t.m.days || t.m.days.includes(new Date(date + 'T12:00:00Z').getUTCDay()));
 
 function fmtSet(r, inputs) {
   if (inputs === 'reps') return `${r.reps ?? '-'}`;
@@ -109,6 +111,44 @@ async function nextWorkoutDay(db, date) {
   return { day: cycle[(cycle.indexOf(last.workout_day) + 1) % cycle.length], why: `last was ${CONFIG.workoutDays[last.workout_day].name} on ${last.date}` };
 }
 
+async function journalAdd(db, date, kind, task, data) {
+  await db.prepare(`INSERT INTO journal (user, date, kind, task, data, created_at) VALUES (?, ?, ?, ?, ?, ?)`)
+    .bind(USER, date, kind, task, JSON.stringify(data), new Date().toISOString()).run();
+}
+async function checkByName(db, date, name) {
+  const i = CHECKLIST.findIndex(t => t.task === name);
+  if (i < 0) return;
+  await db.prepare(`INSERT INTO checklist (user, date, task_index, done) VALUES (?, ?, ?, 1) ON CONFLICT(user, date, task_index) DO UPDATE SET done = 1`).bind(USER, date, i).run();
+}
+async function quorumEvent(db, date, kind) {
+  const r = await db.prepare(`SELECT data FROM quorum_events WHERE user = ? AND date = ? AND kind = ?`).bind(USER, date, kind).first();
+  return r ? JSON.parse(r.data) : {};
+}
+async function quorumSave(db, date, kind, data) {
+  await db.prepare(`INSERT INTO quorum_events (user, date, kind, data, updated_at) VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT(user, date, kind) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`).bind(USER, date, kind, JSON.stringify(data), new Date().toISOString()).run();
+}
+// Scripture position (same rules as the app): next chapter, verse ranges continue, books roll over
+const BOM = [['1 Nephi', 22], ['2 Nephi', 33], ['Jacob', 7], ['Enos', 1], ['Jarom', 1], ['Omni', 1], ['Words of Mormon', 1], ['Mosiah', 29], ['Alma', 63], ['Helaman', 16], ['3 Nephi', 30], ['4 Nephi', 1], ['Mormon', 9], ['Ether', 15], ['Moroni', 10]];
+const BOM_TOTAL = BOM.reduce((t, b) => t + b[1], 0);
+const ALIAS = { '1 ne': '1 Nephi', '2 ne': '2 Nephi', 'jac': 'Jacob', 'w of m': 'Words of Mormon', 'wom': 'Words of Mormon', 'mos': 'Mosiah', 'hel': 'Helaman', '3 ne': '3 Nephi', '4 ne': '4 Nephi', 'morm': 'Mormon', 'eth': 'Ether', 'moro': 'Moroni', 'dc': 'D&C', 'd&c': 'D&C' };
+function parseRef(s) {
+  const m = String(s).trim().match(/^(.+?)\s*(\d+)(?::(\d+)(?:\s*[-–]\s*(\d+))?)?$/);
+  if (!m) return null;
+  const raw = m[1].replace(/\.$/, '').trim(), key = raw.toLowerCase();
+  const book = ALIAS[key] || (BOM.find(b => b[0].toLowerCase() === key) || [raw.replace(/\b\w/g, c => c.toUpperCase())])[0];
+  return { book, ch: Number(m[2]), v2: m[4] ? Number(m[4]) : (m[3] ? Number(m[3]) : null) };
+}
+function nextRef(s) {
+  const r = parseRef(s);
+  if (!r) return null;
+  if (r.v2) return `${r.book} ${r.ch}:${r.v2 + 1}`;
+  const i = BOM.findIndex(b => b[0] === r.book);
+  if (i >= 0 && r.ch >= BOM[i][1]) return i + 1 < BOM.length ? `${BOM[i + 1][0]} 1` : '1 Nephi 1';
+  return `${r.book} ${r.ch + 1}`;
+}
+function bomAt(s) { const r = parseRef(s), i = r ? BOM.findIndex(b => b[0] === r.book) : -1; return i < 0 ? null : BOM.slice(0, i).reduce((t, b) => t + b[1], 0) + r.ch; }
+
 // ── tools ──
 const TOOLS = {
   get_day: {
@@ -135,7 +175,12 @@ const TOOLS = {
       }
       return {
         date: longDate(date),
-        checklist: { done: done.size, total: CHECKLIST.length, remaining: CHECKLIST.filter((_, i) => !done.has(i)).map(t => `${t.block}: ${t.task}`) },
+        checklist: (() => {
+          const idx = CHECKLIST.map((t, i) => ({ ...t, i })).filter(t => appliesOn(t, date));
+          return { done: idx.filter(t => done.has(t.i)).length, total: idx.length, remaining: idx.filter(t => !done.has(t.i)).map(t => `${t.block}: ${t.task}`) };
+        })(),
+        journal: (await db.prepare(`SELECT kind, task, data FROM journal WHERE user = ? AND date = ? AND kind != 'skip' ORDER BY id`).bind(USER, date).all()).results.map(j => ({ kind: j.kind, ...JSON.parse(j.data) })),
+        fast: await db.prepare(`SELECT started_at, intents FROM fasts WHERE user = ? AND ended_at IS NULL`).bind(USER).first(),
         food: { ...totals, targets: CONFIG.nutrition, meals: meals.results },
         workout: session ? { day: CONFIG.workoutDays[session.workout_day]?.name || session.workout_day, sets: byEx } : null,
         study: { total_minutes: study.results.reduce((t, s) => t + s.minutes, 0), entries: study.results },
@@ -421,6 +466,196 @@ Red flags (tell Blake to call his doctor): numbness fixed in one spot across day
       const to = today(), from = shiftDate(to, 1 - days);
       const { results } = await db.prepare(`SELECT date, summary, source FROM work_log WHERE user = ? AND date BETWEEN ? AND ? ORDER BY date DESC`).bind(USER, from, to).all();
       return { entries: results };
+    }
+  },
+
+  log_prayer: {
+    description: 'Record what Blake prayed for today (a list of people or things) and check off Prayer. Use his own short wording for each item; get_journal kind=prayer shows the names he usually uses.',
+    inputSchema: { type: 'object', properties: { items: { type: 'array', items: { type: 'string' } }, date: { type: 'string' } }, required: ['items'] },
+    async run(db, a) {
+      const date = dateArg(a.date);
+      await journalAdd(db, date, 'prayer', 'Prayer', { items: a.items });
+      await checkByName(db, date, 'Prayer');
+      return { logged: a.items, checked: 'Prayer' };
+    }
+  },
+
+  log_scripture: {
+    description: 'Record scripture study: one or more passages (ref like "Alma 33" or "Alma 33:1-20") with what stood out, and check off Scriptures. If Blake doesn\'t say where he read, call get_scripture_position first: he usually reads the next chapter.',
+    inputSchema: { type: 'object', properties: { passages: { type: 'array', items: { type: 'object', properties: { ref: { type: 'string' }, learn: { type: 'string' } }, required: ['ref'] } }, date: { type: 'string' } }, required: ['passages'] },
+    async run(db, a) {
+      const date = dateArg(a.date);
+      await journalAdd(db, date, 'scripture', 'Scriptures', { passages: a.passages.map(p => ({ ref: p.ref, learn: p.learn || '' })) });
+      await checkByName(db, date, 'Scriptures');
+      const last = a.passages[a.passages.length - 1].ref;
+      return { logged: a.passages, next_time: nextRef(last), book_of_mormon_progress: bomAt(last) ? `chapter ${bomAt(last)} of ${BOM_TOTAL}` : null };
+    }
+  },
+
+  get_scripture_position: {
+    description: 'Where Blake is in his scripture reading: the last passage he logged and the suggested next one.',
+    inputSchema: { type: 'object', properties: {} },
+    async run(db) {
+      const { results } = await db.prepare(`SELECT date, data FROM journal WHERE user = ? AND kind = 'scripture' ORDER BY date DESC, id DESC LIMIT 20`).bind(USER).all();
+      for (const r of results) {
+        const ps = (JSON.parse(r.data).passages || []).filter(p => parseRef(p.ref));
+        if (ps.length) { const last = ps[ps.length - 1].ref; return { last, on: r.date, next: nextRef(last), book_of_mormon_progress: bomAt(last) ? `chapter ${bomAt(last)} of ${BOM_TOTAL}` : null }; }
+      }
+      return { last: null, next: null };
+    }
+  },
+
+  log_ministering: {
+    description: 'Record ministering (a monthly goal): who Blake ministered to, how (Visit, Text, Call, At church, Card or treat) and notes. Checks off this month\'s Ministering.',
+    inputSchema: { type: 'object', properties: { people: { type: 'array', items: { type: 'string' } }, how: { type: 'array', items: { type: 'string' } }, note: { type: 'string' }, date: { type: 'string' } }, required: ['people'] },
+    async run(db, a) {
+      const date = dateArg(a.date);
+      await journalAdd(db, date, 'ministering', 'Ministering', { items: a.people, how: a.how || [], note: a.note || '' });
+      await checkByName(db, date, 'Ministering');
+      return { logged: a.people, checked: 'Ministering (this month)' };
+    }
+  },
+
+  log_reflection: {
+    description: 'Save written answers for a checklist task that asks questions (Journaling / reflection, Plan day · Calendar · Top 3, Reflection + tomorrow prep, Drive to pool podcast) and check it off.',
+    inputSchema: { type: 'object', properties: { task: { type: 'string', description: 'Task name or a distinctive part of it' }, answers: { type: 'array', items: { type: 'object', properties: { q: { type: 'string' }, a: { type: 'string' } }, required: ['a'] } }, date: { type: 'string' } }, required: ['task', 'answers'] },
+    async run(db, a) {
+      const date = dateArg(a.date);
+      const t = CHECKLIST.find(x => x.task.toLowerCase().includes(a.task.toLowerCase()));
+      if (!t) throw new UserError(`No task matches "${a.task}".`);
+      await journalAdd(db, date, 'prompt', t.task, { answers: a.answers.map(x => ({ q: x.q || '', a: x.a })) });
+      await checkByName(db, date, t.task);
+      return { saved: t.task };
+    }
+  },
+
+  get_journal: {
+    description: 'Blake\'s spiritual journal for the last N days: prayer lists, scripture passages and insights, fasts, ministering and reflections. Also returns how often each prayer item and ministering name has come up.',
+    inputSchema: { type: 'object', properties: { days: { type: 'integer', description: 'Default 14, max 730' }, kind: { type: 'string', enum: ['prayer', 'scripture', 'ministering', 'prompt', 'fast'] } } },
+    async run(db, a) {
+      const days = Math.min(Math.max(a.days || 14, 1), 730);
+      const from = shiftDate(today(), 1 - days);
+      const rows = a.kind === 'fast' ? [] : (await db.prepare(`SELECT date, kind, task, data FROM journal WHERE user = ? AND date >= ? AND kind != 'skip' ${a.kind ? 'AND kind = ?' : ''} ORDER BY date DESC, id DESC`).bind(...[USER, from, a.kind].filter(Boolean)).all()).results.map(r => ({ date: r.date, kind: r.kind, task: r.task, ...JSON.parse(r.data) }));
+      const fasts = !a.kind || a.kind === 'fast' ? (await db.prepare(`SELECT started_at, ended_at, intents, note FROM fasts WHERE user = ? AND started_at >= ? ORDER BY started_at DESC`).bind(USER, from).all()).results.map(f => ({ ...f, intents: JSON.parse(f.intents) })) : [];
+      const freq = kind => { const c = {}; rows.filter(r => r.kind === kind).forEach(r => (r.items || []).forEach(n => { c[n] = (c[n] || 0) + 1; })); return c; };
+      return { entries: rows, fasts, prayer_counts: freq('prayer'), ministering_counts: freq('ministering') };
+    }
+  },
+
+  start_fast: {
+    description: 'Start a fast now, with what Blake is fasting for.',
+    inputSchema: { type: 'object', properties: { intents: { type: 'array', items: { type: 'string' } } }, required: ['intents'] },
+    async run(db, a) {
+      const open = await db.prepare(`SELECT started_at FROM fasts WHERE user = ? AND ended_at IS NULL`).bind(USER).first();
+      if (open) throw new UserError(`A fast is already running since ${open.started_at}. End it first.`);
+      await db.prepare(`INSERT INTO fasts (user, started_at, intents) VALUES (?, ?, ?)`).bind(USER, new Date().toISOString(), JSON.stringify(a.intents)).run();
+      return { started: true, for: a.intents };
+    }
+  },
+
+  end_fast: {
+    description: 'End the running fast, with an optional note on how it went.',
+    inputSchema: { type: 'object', properties: { note: { type: 'string' } } },
+    async run(db, a) {
+      const open = await db.prepare(`SELECT id, started_at, intents FROM fasts WHERE user = ? AND ended_at IS NULL`).bind(USER).first();
+      if (!open) throw new UserError('No fast is running.');
+      const end = new Date();
+      await db.prepare(`UPDATE fasts SET ended_at = ?, note = ? WHERE id = ?`).bind(end.toISOString(), a.note || '', open.id).run();
+      const m = Math.round((end - new Date(open.started_at)) / 60000);
+      return { ended: true, duration: `${Math.floor(m / 60)}h ${m % 60}m`, for: JSON.parse(open.intents) };
+    }
+  },
+
+  get_quorum: {
+    description: 'Deacons quorum overview: roster with roles, the next Sunday plan and Wednesday activity, open presidency action items, and how many times each deacon has prayed, taught, conducted and attended (use it to rotate assignments fairly).',
+    inputSchema: { type: 'object', properties: {} },
+    async run(db) {
+      const t = today();
+      const [roster, events] = await Promise.all([
+        db.prepare(`SELECT name, role FROM quorum_roster WHERE user = ? AND active = 1 ORDER BY name`).bind(USER).all(),
+        db.prepare(`SELECT date, kind, data FROM quorum_events WHERE user = ? ORDER BY date DESC`).bind(USER).all()
+      ]);
+      const evs = events.results.map(e => ({ ...e, data: JSON.parse(e.data) }));
+      const tally = {};
+      roster.results.forEach(r => { tally[r.name] = { prayers: 0, lessons: 0, conducting: 0, attended: 0 }; });
+      const past = evs.filter(e => e.kind === 'sunday' && e.date <= t);
+      past.forEach(e => {
+        const d = e.data;
+        if (tally[d.opening]) tally[d.opening].prayers++; if (tally[d.closing]) tally[d.closing].prayers++;
+        if (tally[d.lesson_by]) tally[d.lesson_by].lessons++; if (tally[d.conducting]) tally[d.conducting].conducting++;
+        (d.attendance || []).forEach(n => { if (tally[n]) tally[n].attended++; });
+      });
+      const nextOf = want => { let d = t; while (new Date(d + 'T12:00:00Z').getUTCDay() !== want) d = shiftDate(d, 1); return d; };
+      const sun = nextOf(0), wed = nextOf(3);
+      return {
+        roster: roster.results, sundays_recorded: past.filter(e => e.data.recorded).length, tally,
+        next_sunday: { date: sun, ...((evs.find(e => e.kind === 'sunday' && e.date === sun) || {}).data || {}) },
+        next_activity: { date: wed, ...((evs.find(e => e.kind === 'activity' && e.date === wed) || {}).data || {}) },
+        last_presidency_meeting: (evs.find(e => e.kind === 'presidency') || {}).date || null,
+        open_action_items: evs.filter(e => e.kind === 'presidency').flatMap(e => (e.data.actions || []).filter(x => !x.done).map(x => ({ ...x, from: e.date })))
+      };
+    }
+  },
+
+  add_deacon: {
+    description: 'Add a deacon to the quorum roster (first name), or update his role.',
+    inputSchema: { type: 'object', properties: { name: { type: 'string' }, role: { type: 'string', enum: ['president', '1st counselor', '2nd counselor', 'secretary', 'member'] } }, required: ['name'] },
+    async run(db, a) {
+      const ex = await db.prepare(`SELECT id FROM quorum_roster WHERE user = ? AND name = ? AND active = 1`).bind(USER, a.name).first();
+      if (ex) await db.prepare(`UPDATE quorum_roster SET role = ? WHERE id = ?`).bind(a.role || 'member', ex.id).run();
+      else await db.prepare(`INSERT INTO quorum_roster (user, name, role) VALUES (?, ?, ?)`).bind(USER, a.name, a.role || 'member').run();
+      return { saved: a.name, role: a.role || 'member' };
+    }
+  },
+
+  save_quorum_sunday: {
+    description: 'Plan or record a Sunday deacons quorum meeting: who conducts, opening/closing prayer, who teaches and the topic, and (when recording) who attended. Names should match the roster. Set recorded=true once the meeting happened; that also checks off the meeting task for that day.',
+    inputSchema: { type: 'object', properties: { date: { type: 'string', description: 'The Sunday, YYYY-MM-DD; default the next Sunday' }, conducting: { type: 'string' }, opening: { type: 'string' }, lesson_by: { type: 'string' }, topic: { type: 'string' }, closing: { type: 'string' }, attendance: { type: 'array', items: { type: 'string' } }, notes: { type: 'string' }, recorded: { type: 'boolean' } } },
+    async run(db, a) {
+      let date = a.date ? dateArg(a.date) : today();
+      if (!a.date) while (new Date(date + 'T12:00:00Z').getUTCDay() !== 0) date = shiftDate(date, 1);
+      const prev = await quorumEvent(db, date, 'sunday');
+      const data = { ...prev };
+      for (const k of ['conducting', 'opening', 'lesson_by', 'topic', 'closing', 'attendance', 'notes', 'recorded']) if (a[k] !== undefined) data[k] = a[k];
+      await quorumSave(db, date, 'sunday', data);
+      if (data.recorded) await checkByName(db, date, 'Deacons quorum meeting');
+      return { saved: date, ...data };
+    }
+  },
+
+  save_activity: {
+    description: 'Plan or record a Wednesday youth activity: what it is, which deacons are in charge, what to bring or set up, and how it went.',
+    inputSchema: { type: 'object', properties: { date: { type: 'string', description: 'Default the next Wednesday' }, title: { type: 'string' }, leads: { type: 'array', items: { type: 'string' } }, needs: { type: 'string' }, notes: { type: 'string' } } },
+    async run(db, a) {
+      let date = a.date ? dateArg(a.date) : today();
+      if (!a.date) while (new Date(date + 'T12:00:00Z').getUTCDay() !== 3) date = shiftDate(date, 1);
+      const data = { ...(await quorumEvent(db, date, 'activity')) };
+      for (const k of ['title', 'leads', 'needs', 'notes']) if (a[k] !== undefined) data[k] = a[k];
+      await quorumSave(db, date, 'activity', data);
+      return { saved: date, ...data };
+    }
+  },
+
+  save_presidency_meeting: {
+    description: 'Record the monthly deacons quorum presidency meeting: who attended, agenda/notes, and action items (each with an owner). Also marks earlier action items done when listed in done_items. Checks off this month\'s presidency meeting.',
+    inputSchema: { type: 'object', properties: { date: { type: 'string' }, attendees: { type: 'array', items: { type: 'string' } }, notes: { type: 'string' }, actions: { type: 'array', items: { type: 'object', properties: { text: { type: 'string' }, owner: { type: 'string' } }, required: ['text'] } }, done_items: { type: 'array', items: { type: 'string' }, description: 'Text of earlier action items that are now done' } } },
+    async run(db, a) {
+      const date = dateArg(a.date);
+      if (a.done_items && a.done_items.length) {
+        const { results } = await db.prepare(`SELECT date, data FROM quorum_events WHERE user = ? AND kind = 'presidency'`).bind(USER).all();
+        for (const r of results) {
+          const d = JSON.parse(r.data); let changed = false;
+          (d.actions || []).forEach(x => { if (!x.done && a.done_items.some(t => x.text.toLowerCase().includes(t.toLowerCase()))) { x.done = true; changed = true; } });
+          if (changed) await quorumSave(db, r.date, 'presidency', d);
+        }
+      }
+      const data = { ...(await quorumEvent(db, date, 'presidency')) };
+      if (a.attendees) data.attendees = a.attendees;
+      if (a.notes !== undefined) data.notes = a.notes;
+      if (a.actions) data.actions = (data.actions || []).concat(a.actions.map(x => ({ text: x.text, owner: x.owner || '', done: false })));
+      await quorumSave(db, date, 'presidency', data);
+      await checkByName(db, date, 'Deacons presidency meeting');
+      return { saved: date, ...data };
     }
   },
 
