@@ -101,6 +101,7 @@ const CONFIG = {
 
   quickAddActions: [
     { mode:'qa-food', icon:'ph-fork-knife', label:'Food' },
+    { mode:'qa-back', icon:'ph-heartbeat', label:'Back' },
     { mode:'qa-weight', icon:'ph-scales', label:'Weight' },
     { mode:'qa-swim', icon:'ph-waves', label:'Swim Note' }
   ],

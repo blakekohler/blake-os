@@ -606,6 +606,28 @@ html, body { height:100%; background:var(--black); color:var(--white); font-fami
 .study-subs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
 .study-sub { padding:6px 11px; background:var(--g2); border:1px solid var(--g3); border-radius:14px; font-size:0.7rem; color:var(--g6); cursor:pointer; }
 .study-sub.on { border-color:var(--red); color:var(--white); }
+.bk-q { font-size:0.75rem; color:var(--g6); margin:14px 0 7px; }
+.bk-q:first-of-type { margin-top:0; }
+.bk-seg { display:flex; gap:6px; }
+.bk-seg button { flex:1; min-width:0; padding:9px 4px; background:var(--g2); border:1px solid var(--g3); border-radius:8px; font-size:0.68rem; color:var(--g6); cursor:pointer; line-height:1.25; }
+.bk-seg button b { display:block; font-family:'DM Mono',monospace; font-size:0.6rem; color:var(--g5); font-weight:400; }
+.bk-seg button.on { border-color:var(--red); color:var(--white); background:#2a0d08; }
+.bk-seg button.on b { color:var(--red); }
+.bk-tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:16px; }
+.bk-tile { background:var(--g2); border-radius:8px; padding:10px; }
+.bk-tile .n { font-family:'Bebas Neue',sans-serif; font-size:1.4rem; color:var(--white); line-height:1; }
+.bk-tile .k { font-size:0.6rem; color:var(--g5); margin-top:4px; line-height:1.3; }
+.bk-strip { display:flex; gap:2px; align-items:flex-end; height:56px; margin-top:14px; }
+.bk-strip i { flex:1; border-radius:2px; background:var(--g3); min-height:3px; }
+.bk-strip i.moving { background:var(--green); }
+.bk-strip i.fixed { background:var(--red); }
+.bk-legend { display:flex; gap:12px; font-family:'DM Mono',monospace; font-size:0.5rem; color:var(--g5); margin-top:6px; text-transform:uppercase; letter-spacing:0.06em; }
+.bk-rule { margin-top:14px; border-left:3px solid var(--red); padding:2px 0 2px 12px; font-size:0.72rem; color:var(--g6); }
+.bk-rule summary { font-family:'DM Mono',monospace; font-size:0.55rem; letter-spacing:0.12em; color:var(--red); text-transform:uppercase; cursor:pointer; }
+.bk-rule ul { margin:8px 0; padding-left:16px; line-height:1.5; }
+.bk-pill { font-family:'DM Mono',monospace; font-size:0.48rem; padding:2px 6px; border-radius:8px; margin-left:6px; text-transform:uppercase; letter-spacing:0.06em; }
+.bk-pill.moving { background:#0a2a14; color:var(--green); }
+.bk-pill.fixed { background:var(--red); color:var(--white); }
 .study-week { font-family:'DM Mono',monospace; font-size:0.52rem; letter-spacing:0.08em; color:var(--g5); text-transform:uppercase; margin-top:10px; }
 .est-items { background:var(--g2); border-radius:8px; padding:4px 12px; margin-bottom:12px; }
 .est-item { display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-bottom:1px solid var(--g3); font-size:0.75rem; color:var(--g7); }
@@ -802,6 +824,38 @@ html, body { height:100%; background:var(--black); color:var(--white); font-fami
           </div>
           <button class="save-btn" id="wSaveBtn" onclick="saveWeight()">Save Weight</button>
           <div class="wstats-row" id="wstatsMount"></div>
+        </div>
+        <div class="track-card" id="backCard">
+          <div class="tc-lbl">// Back &middot; <span id="backDateLbl">today</span></div>
+          <input type="date" class="study-inp" id="backDate" style="margin-bottom:12px;font-family:'DM Mono',monospace;font-size:0.75rem">
+          <div class="bk-q">How loud was it?</div>
+          <div class="bk-seg" id="bkSev"></div>
+          <div class="bk-q">Did it move around, or stay in one spot?</div>
+          <div class="bk-seg" id="bkPattern"></div>
+          <div class="bk-q">How fast did it clear when you moved?</div>
+          <div class="bk-seg" id="bkClearing"></div>
+          <div class="bk-q">Where</div>
+          <div class="study-subs" id="bkRegions"></div>
+          <div class="bk-q">What set it off</div>
+          <div class="study-subs" id="bkTriggers"></div>
+          <div class="bk-q">What you did today</div>
+          <div class="study-subs" id="bkDid"></div>
+          <input class="study-inp" id="bkNote" placeholder="One line of context — slept badly, sat in the car 3 hrs" autocomplete="off">
+          <button class="save-btn" style="margin-top:12px" id="bkSave" onclick="saveBack()">Save Entry</button>
+          <div class="bk-tiles" id="bkTiles"></div>
+          <div class="bk-strip" id="bkStrip"></div>
+          <div class="bk-legend"><span style="color:var(--green)">&#9632; moving</span><span style="color:var(--red)">&#9632; fixed</span><span>&#9632; not logged</span><span style="margin-left:auto">last 30 days</span></div>
+          <details class="bk-rule">
+            <summary>When to call the doctor</summary>
+            <ul>
+              <li>Numbness parks in one spot and <b>stays</b> there across days.</li>
+              <li>Real <b>strength</b> loss, not sensation: foot catching, leg giving out.</li>
+              <li>Clearing time stretching out: 30 seconds becoming ten minutes.</li>
+              <li>Bowel or bladder change, or <b>profound</b> saddle numbness rather than surface and shifting.</li>
+            </ul>
+            Everything else is the known weather: shifting static, position-triggered, clears when you move, worse after travel and long sitting.
+          </details>
+          <div id="bkHist" style="margin-top:14px"></div>
         </div>
         <div class="track-card">
           <div class="tc-lbl">// Last 14 Days</div>
@@ -2213,6 +2267,111 @@ async function delMeal(id) {
   await api.del('/api/food/' + id);
   await loadFood();
 }
+// ── BACK FLARE LOG ──
+const BK_SEV = ['Quiet', 'Static', 'Noticeable', 'Loud', 'Rough'];
+const BK_PATTERN = [['moving', 'Moved around'], ['fixed', 'Stayed in one spot']];
+const BK_CLEARING = [['fast', 'Fast <b>&lt; 1 min</b>'], ['slow', 'Slow <b>minutes</b>'], ['stuck', "Didn't clear"]];
+const BK_REGIONS = ['L foot', 'R foot', 'L thigh', 'R thigh', 'L hamstring', 'R hamstring', 'Low back', 'Saddle/groin'];
+const BK_TRIGGERS = ['Sitting', 'Driving', 'Flying', 'Standing still', 'Bending', 'Lifting', 'Sleep position', 'Nothing obvious'];
+const BK_DID = ['Swim', 'Lift', 'PT work', 'Walked', 'Iced'];
+let backEntries = new Map(); // date -> entry
+let bkDraft = bkBlank(TODAY);
+function bkBlank(date) { return { date, severity: null, pattern: null, clearing: null, regions: [], triggers: [], did: [], note: '' }; }
+function bkFrom(date) {
+  const e = backEntries.get(date);
+  return e ? { ...bkBlank(date), ...e, regions: [...e.regions], triggers: [...e.triggers], did: [...e.did] } : bkBlank(date);
+}
+
+async function loadBack() {
+  const rows = await api.get('/api/back');
+  backEntries = new Map(rows.map(r => [r.date, r]));
+  if (bkDraft.severity === null) bkDraft = bkFrom(bkDraft.date);
+  renderBack();
+}
+function bkSetField(key, v) { bkDraft[key] = bkDraft[key] === v ? null : v; renderBack(); }
+function bkToggle(key, v) {
+  const a = bkDraft[key], i = a.indexOf(v);
+  i < 0 ? a.push(v) : a.splice(i, 1);
+  renderBack();
+}
+function renderBack() {
+  const d = bkDraft;
+  document.getElementById('backDate').value = d.date;
+  const dt = new Date(d.date + 'T12:00:00');
+  document.getElementById('backDateLbl').textContent = d.date === TODAY ? 'today' : `${DAYS[dt.getDay()].slice(0,3)}, ${MONTHS[dt.getMonth()]} ${dt.getDate()}`;
+  document.getElementById('bkSev').innerHTML = BK_SEV.map((l, i) =>
+    `<button class="${d.severity === i ? 'on' : ''}" onclick="bkSetField('severity',${i})"><b>${i}</b>${l}</button>`).join('');
+  document.getElementById('bkPattern').innerHTML = BK_PATTERN.map(([v, l]) =>
+    `<button class="${d.pattern === v ? 'on' : ''}" onclick="bkSetField('pattern','${v}')">${l}</button>`).join('');
+  document.getElementById('bkClearing').innerHTML = BK_CLEARING.map(([v, l]) =>
+    `<button class="${d.clearing === v ? 'on' : ''}" onclick="bkSetField('clearing','${v}')">${l}</button>`).join('');
+  // Chips: the standard options plus anything older entries used
+  const chips = (id, key, opts) => {
+    const all = [...opts, ...d[key].filter(v => !opts.includes(v))];
+    document.getElementById(id).innerHTML = all.map(v =>
+      `<span class="study-sub${d[key].includes(v) ? ' on' : ''}" data-v="${escHtml(v)}" onclick="bkToggle('${key}',this.dataset.v)">${escHtml(v)}</span>`).join('');
+  };
+  chips('bkRegions', 'regions', BK_REGIONS);
+  chips('bkTriggers', 'triggers', BK_TRIGGERS);
+  chips('bkDid', 'did', BK_DID);
+  const note = document.getElementById('bkNote');
+  if (note.value !== d.note) note.value = d.note;
+  document.getElementById('bkSave').disabled = d.severity === null;
+
+  // Trend: 30 days ending today
+  const days = [...Array(30)].map((_, i) => dayKey(i - 29));
+  const logged = days.map(k => backEntries.get(k)).filter(Boolean);
+  const moving = logged.filter(e => e.pattern === 'moving').length;
+  const fixedIdx = days.map((k, i) => backEntries.get(k)?.pattern === 'fixed' ? i : -1).filter(i => i >= 0);
+  const stuck = logged.filter(e => e.clearing === 'stuck').length;
+  const avg = list => list.length ? (list.reduce((t, e) => t + e.severity, 0) / list.length) : null;
+  const last7 = avg(days.slice(23).map(k => backEntries.get(k)).filter(Boolean));
+  const prior7 = avg(days.slice(16, 23).map(k => backEntries.get(k)).filter(Boolean));
+  const trend = last7 === null ? '7-day avg' : prior7 === null ? '7-day avg' : last7 - prior7 > 0.3 ? `7-day avg · up from ${prior7.toFixed(1)}` : prior7 - last7 > 0.3 ? `7-day avg · down from ${prior7.toFixed(1)}` : '7-day avg · flat';
+  const tiles = [
+    [`${logged.length}/30`, 'days logged'],
+    [moving + fixedIdx.length ? Math.round(100 * moving / (moving + fixedIdx.length)) + '%' : '—', 'of flare days were moving, not fixed'],
+    [fixedIdx.length ? (29 - fixedIdx[fixedIdx.length - 1]) + 'd' : (logged.length ? 'none' : '—'), 'since a fixed day'],
+    [last7 === null ? '—' : last7.toFixed(1), trend],
+    [String(stuck), "days it didn't clear"],
+    [String(fixedIdx.length), 'fixed days in 30']
+  ];
+  document.getElementById('bkTiles').innerHTML = tiles.map(([n, k]) => `<div class="bk-tile"><div class="n">${n}</div><div class="k">${k}</div></div>`).join('');
+  document.getElementById('bkStrip').innerHTML = days.map(k => {
+    const e = backEntries.get(k);
+    const h = e ? Math.max(8, e.severity / 4 * 100) : 5;
+    return `<i class="${e && e.pattern ? e.pattern : ''}" style="height:${h}%" title="${k}${e ? ' · ' + BK_SEV[e.severity] : ''}"></i>`;
+  }).join('');
+
+  // Recent entries — tap to edit
+  const recent = [...backEntries.values()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10);
+  document.getElementById('bkHist').innerHTML = recent.map(e => {
+    const dt = new Date(e.date + 'T12:00:00');
+    const bits = [];
+    if (e.regions.length) bits.push(e.regions.join(', '));
+    if (e.clearing) bits.push('cleared ' + { fast: 'fast', slow: 'slowly', stuck: "— didn't" }[e.clearing]);
+    if (e.triggers.length) bits.push('after ' + e.triggers.join(', ').toLowerCase());
+    if (e.note) bits.push(e.note.length > 140 ? e.note.slice(0, 140) + '…' : e.note);
+    return `<div class="meal-row" style="cursor:pointer" onclick="bkEdit('${e.date}')">
+      <div class="meal-main"><div class="meal-n">${MONTHS[dt.getMonth()]} ${dt.getDate()} · ${BK_SEV[e.severity] || e.severity}${e.pattern ? `<span class="bk-pill ${e.pattern}">${e.pattern}</span>` : ''}</div>
+      <div class="meal-m">${escHtml(bits.join(' · ') || 'no detail')}</div></div></div>`;
+  }).join('');
+}
+function bkEdit(date) {
+  bkDraft = bkFrom(date);
+  renderBack();
+  document.getElementById('backCard').scrollIntoView({ behavior: 'smooth' });
+}
+async function saveBack() {
+  if (bkDraft.severity === null) return;
+  bkDraft.note = document.getElementById('bkNote').value.trim();
+  await api.post('/api/back', bkDraft);
+  await loadBack();
+  showToast('Back entry saved', true);
+}
+document.getElementById('backDate').addEventListener('change', e => { bkDraft = bkFrom(e.target.value || TODAY); renderBack(); });
+document.getElementById('bkNote').addEventListener('input', e => { bkDraft.note = e.target.value; });
+
 // ── STUDY ──
 let studyRows = []; // past 90 days, for today's list, the weekly total and subject chips
 async function loadStudy() {
@@ -2289,6 +2448,12 @@ function showQAMode(mode) {
     document.getElementById('foodText').focus();
     return;
   }
+  if (mode === 'qa-back') {
+    closeQuickAdd();
+    goPage('track');
+    bkEdit(TODAY);
+    return;
+  }
   document.querySelectorAll('.qa-mode').forEach(m => m.classList.remove('active'));
   document.getElementById(mode).classList.add('active');
 }
@@ -2331,7 +2496,8 @@ async function qaSaveSwim() {
     renderPRs().then(loadLiftSets),
     loadLiftStreak(),
     loadFavs().then(loadFood),
-    loadStudy()
+    loadStudy(),
+    loadBack()
   ];
   if (CONFIG.weight) {
     promises.push(renderWeight());

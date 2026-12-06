@@ -2,6 +2,7 @@
 // as a custom connector in Claude. The site has no login, so the secret path is the only gate.
 import '../../public/config.js';
 import '../../public/exercises.js';
+import { backRow, saveBack, backBrief, backStats, BACK_REGIONS, BACK_TRIGGERS, BACK_DID } from '../../lib/back.js';
 
 const CONFIG = globalThis.CONFIG;
 const EXERCISES = globalThis.EXERCISES;
@@ -9,8 +10,8 @@ const USER = 'blake';
 const TZ = 'America/Denver';
 const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'];
 
-const INSTRUCTIONS = `Blake's Life OS: daily checklist, workouts (sets, PRs, progression), food (calories/macros), study log and weight.
-Dates are YYYY-MM-DD in Mountain time; leave date out for today.
+const INSTRUCTIONS = `Blake's Life OS: daily checklist, workouts (sets, PRs, progression), food (calories/macros), study log, back flare log and weight.
+Dates are YYYY-MM-DD in Mountain time; leave date out for today. Don't assume today's date or weekday: every tool result includes "today", so read it from there (call get_day if you need it).
 For meals, estimate calories and macros yourself from what Blake describes, then call log_meal.
 For lifting, call get_workout first so you use the program's exercise names and know what to suggest.
 To-dos are not here: they live in Blake's "The List" artifact.`;
@@ -18,6 +19,10 @@ To-dos are not here: they live in Blake's "The List" artifact.`;
 // ── helpers ──
 function today() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date());
+}
+// "Saturday, Dec 5, 2026"
+function longDate(d) {
+  return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
 }
 function dateArg(d) {
   if (!d) return today();
@@ -98,13 +103,14 @@ const TOOLS = {
     inputSchema: { type: 'object', properties: { date: { type: 'string', description: 'YYYY-MM-DD, default today' } } },
     async run(db, a) {
       const date = dateArg(a.date);
-      const [cl, meals, sets, study, weight, session] = await Promise.all([
+      const [cl, meals, sets, study, weight, session, back] = await Promise.all([
         db.prepare(`SELECT task_index, done FROM checklist WHERE user = ? AND date = ?`).bind(USER, date).all(),
         db.prepare(`SELECT id, name, calories, protein, carbs, fat FROM food_log WHERE user = ? AND date = ? ORDER BY id`).bind(USER, date).all(),
         db.prepare(`SELECT exercise, set_num, weight, reps, seconds FROM lift_sets WHERE user = ? AND date = ? ORDER BY exercise, set_num`).bind(USER, date).all(),
         db.prepare(`SELECT id, subject, minutes, notes FROM study_log WHERE user = ? AND date = ? ORDER BY id`).bind(USER, date).all(),
         db.prepare(`SELECT date, value FROM weight_log WHERE user = ? AND date <= ? ORDER BY date DESC LIMIT 1`).bind(USER, date).first(),
-        db.prepare(`SELECT workout_day FROM lift_sessions WHERE user = ? AND date = ?`).bind(USER, date).first()
+        db.prepare(`SELECT workout_day FROM lift_sessions WHERE user = ? AND date = ?`).bind(USER, date).first(),
+        db.prepare(`SELECT * FROM back_log WHERE user = ? AND date = ?`).bind(USER, date).first()
       ]);
       const done = new Set(cl.results.filter(r => r.done).map(r => r.task_index));
       const totals = meals.results.reduce((t, m) => ({ calories: t.calories + m.calories, protein: t.protein + m.protein, carbs: t.carbs + m.carbs, fat: t.fat + m.fat }), { calories: 0, protein: 0, carbs: 0, fat: 0 });
@@ -114,12 +120,13 @@ const TOOLS = {
         (byEx[s.exercise] = byEx[s.exercise] || []).push(fmtSet(s, ex ? ex.cfg.inputs : 'weight'));
       }
       return {
-        date,
+        date: longDate(date),
         checklist: { done: done.size, total: CHECKLIST.length, remaining: CHECKLIST.filter((_, i) => !done.has(i)).map(t => `${t.block}: ${t.task}`) },
         food: { ...totals, targets: CONFIG.nutrition, meals: meals.results },
         workout: session ? { day: CONFIG.workoutDays[session.workout_day]?.name || session.workout_day, sets: byEx } : null,
         study: { total_minutes: study.results.reduce((t, s) => t + s.minutes, 0), entries: study.results },
-        weight: weight ? { lbs: weight.value, on: weight.date, goal: CONFIG.weight.goal } : null
+        weight: weight ? { lbs: weight.value, on: weight.date, goal: CONFIG.weight.goal } : null,
+        back: back ? backBrief(backRow(back)) : 'not logged'
       };
     }
   },
@@ -141,7 +148,7 @@ const TOOLS = {
       for (let d = from; d <= to; d = shiftDate(d, 1)) {
         const f = food.find(r => r.date === d), s = study.find(r => r.date === d);
         const l = lifts.find(r => r.date === d), w = weights.find(r => r.date === d);
-        rows.push({ date: d, calories: f?.calories ?? null, protein: f?.protein ?? null, study_minutes: s?.minutes ?? 0,
+        rows.push({ date: d, weekday: longDate(d).split(',')[0], calories: f?.calories ?? null, protein: f?.protein ?? null, study_minutes: s?.minutes ?? 0,
           lift: l ? (CONFIG.workoutDays[l.workout_day]?.name || 'yes') : null, weight: w?.value ?? null });
       }
       return { targets: CONFIG.nutrition, days: rows };
@@ -244,7 +251,7 @@ const TOOLS = {
           logged_today: mine.filter(r => r.date === date).map(r => `set ${r.set_num}: ${fmtSet(r, ex.inputs)}`)
         };
       });
-      return { date, workout: w.name, day: pick.day, why: pick.why,
+      return { date, weekday: longDate(date).split(',')[0], workout: w.name, day: pick.day, why: pick.why,
         note: 'Supersets: alternate A1/A2 (then B, C), rest 60-90s after each pair. log_as says which fields log_set needs.', exercises };
     }
   },
@@ -333,6 +340,42 @@ const TOOLS = {
     }
   },
 
+  log_back: {
+    description: `Log the day's back flare entry (L5-S1, post-op nerve remodeling). One entry per day; saving again replaces it.
+The key question is whether numbness MOVED around (known, expected) or stayed FIXED in one spot, and how fast it cleared with movement.
+Red flags (tell Blake to call his doctor): numbness fixed in one spot across days; real strength loss (foot catching, leg giving out); clearing time stretching from seconds to many minutes; bowel/bladder change or profound saddle numbness. Everything else is the known pattern: shifting surface static, position-triggered, worse after travel and long sitting.`,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        severity: { type: 'integer', minimum: 0, maximum: 4, description: '0 Quiet, 1 Static, 2 Noticeable, 3 Loud, 4 Rough' },
+        pattern: { type: 'string', enum: ['moving', 'fixed'] },
+        clearing: { type: 'string', enum: ['fast', 'slow', 'stuck'], description: 'fast = under a minute, slow = minutes, stuck = did not clear' },
+        regions: { type: 'array', items: { type: 'string' }, description: `Usual: ${BACK_REGIONS.join(', ')}` },
+        triggers: { type: 'array', items: { type: 'string' }, description: `Usual: ${BACK_TRIGGERS.join(', ')}` },
+        did: { type: 'array', items: { type: 'string' }, description: `What he did that day. Usual: ${BACK_DID.join(', ')}` },
+        note: { type: 'string', description: 'One line of context in Blake\'s words' },
+        date: { type: 'string', description: 'YYYY-MM-DD, default today' }
+      },
+      required: ['severity']
+    },
+    async run(db, a) {
+      const date = dateArg(a.date);
+      await saveBack(db, USER, { ...a, date });
+      return { saved: backBrief({ ...a, date }), last_30_days: await backStats(db, USER, date) };
+    }
+  },
+
+  get_back_log: {
+    description: 'Back flare entries for the last N days plus the trend: share of moving vs fixed days, days since a fixed day, days it did not clear, 7-day average vs the week before.',
+    inputSchema: { type: 'object', properties: { days: { type: 'integer', description: 'Default 30, max 365' } } },
+    async run(db, a) {
+      const days = Math.min(Math.max(a.days || 30, 1), 365);
+      const to = today(), from = shiftDate(to, 1 - days);
+      const { results } = await db.prepare(`SELECT * FROM back_log WHERE user = ? AND date BETWEEN ? AND ? ORDER BY date DESC`).bind(USER, from, to).all();
+      return { trend_30_days: await backStats(db, USER, to), entries: results.map(r => backBrief(backRow(r))) };
+    }
+  },
+
   log_weight: {
     description: 'Log body weight in lbs.',
     inputSchema: { type: 'object', properties: { lbs: { type: 'number' }, date: { type: 'string' } }, required: ['lbs'] },
@@ -377,7 +420,7 @@ async function handle(msg, db) {
       if (!tool) throw Object.assign(new Error(`Unknown tool: ${params.name}`), { code: -32602 });
       try {
         const out = await tool.run(db, params.arguments || {});
-        return { content: [{ type: 'text', text: JSON.stringify(out) }] };
+        return { content: [{ type: 'text', text: JSON.stringify({ today: longDate(today()), ...out }) }] };
       } catch (err) {
         if (err instanceof UserError) return { content: [{ type: 'text', text: err.message }], isError: true };
         throw err;

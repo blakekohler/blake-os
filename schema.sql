@@ -136,3 +136,19 @@ CREATE TABLE IF NOT EXISTS study_log (
   notes TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS idx_study_log_date ON study_log (user, date);
+
+-- Back flare log (L5-S1): one entry per day. regions/triggers/did are JSON arrays; extra holds any other fields as JSON.
+CREATE TABLE IF NOT EXISTS back_log (
+  user TEXT NOT NULL,
+  date TEXT NOT NULL,
+  severity INTEGER NOT NULL,
+  pattern TEXT,
+  clearing TEXT,
+  regions TEXT NOT NULL DEFAULT '[]',
+  triggers TEXT NOT NULL DEFAULT '[]',
+  did TEXT NOT NULL DEFAULT '[]',
+  note TEXT NOT NULL DEFAULT '',
+  extra TEXT NOT NULL DEFAULT '{}',
+  saved_at TEXT,
+  PRIMARY KEY (user, date)
+);
