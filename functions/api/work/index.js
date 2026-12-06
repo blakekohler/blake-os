@@ -18,6 +18,11 @@ export async function onRequestPost(context) {
   const db = context.env.DB;
   const { date, summary, source } = await context.request.json();
   if (!date || summary == null) return Response.json({ error: 'date and summary are required' }, { status: 400 });
+  // The end-of-day routine posts source 'auto'; never let it overwrite a summary Blake edited
+  if (source === 'auto') {
+    const prev = await db.prepare(`SELECT source FROM work_log WHERE user = ? AND date = ?`).bind(user, date).first();
+    if (prev && prev.source === 'manual') return Response.json({ error: 'Already edited by hand; not overwriting.' }, { status: 409 });
+  }
   await db.prepare(
     `INSERT INTO work_log (user, date, summary, source, updated_at) VALUES (?, ?, ?, ?, ?)
      ON CONFLICT(user, date) DO UPDATE SET summary = excluded.summary, source = excluded.source, updated_at = excluded.updated_at`
