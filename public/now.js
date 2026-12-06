@@ -216,7 +216,7 @@
       { id: 'minister-3', name: 'Shepherd', what: 'Minister 3 months in a row', ic: 'heart', have: minister ? taskStreak(minister).best : 0, need: 3 },
       { id: 'quorum-4', name: 'Quorum Builder', what: 'Record 4 quorum meetings', ic: 'people', have: sundays, need: 4 },
       { id: 'fast-1', name: 'First Fast', what: 'Finish a fast with a purpose', ic: 'flame', have: Math.min(1, S.fasts.filter(f => f.ended_at && f.intents.length).length), need: 1 },
-      { id: 'sub-170', name: 'Sub-170', what: 'Weigh in under 170 lbs', ic: 'scale', have: isFinite(w) ? Math.max(0, CONFIG.weight.start - w) : 0, need: CONFIG.weight.start - 169.9, label: isFinite(w) ? `best ${w} lbs` : 'no weigh-ins' },
+      { id: 'sub-175', name: 'Sub-175', what: 'Weigh in under 175 lbs', ic: 'scale', have: isFinite(w) ? Math.max(0, CONFIG.weight.start - w) : 0, need: CONFIG.weight.start - 174.9, label: isFinite(w) ? `best ${w} lbs` : 'no weigh-ins' },
       { id: 'goal-weight', name: 'Goal Weight', what: `Weigh in at ${CONFIG.weight.goal} lbs`, ic: 'star', have: isFinite(w) ? Math.max(0, CONFIG.weight.start - w) : 0, need: CONFIG.weight.start - CONFIG.weight.goal, label: isFinite(w) ? `best ${w} lbs` : 'no weigh-ins' }
     ].map(b => ({ ...b, got: S.ach[b.id] || null, earned: b.have >= b.need }));
   };

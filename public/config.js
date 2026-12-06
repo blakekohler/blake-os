@@ -9,7 +9,7 @@ const CONFIG = {
   goalsTitle: 'My <em>Goals.</em>',
   goalsSub: '// 2026 · Tap to mark complete',
 
-  weight: { start: 185, goal: 163, placeholder: '177' },
+  weight: { start: 185, goal: 170, placeholder: '178' },
 
   // Checklist history is stored by position (task_index across all blocks), so reordering tasks
   // needs a migration that remaps past days (see migrate-v6-reorder.sql).
@@ -137,14 +137,14 @@ const CONFIG = {
     { id:'metricLiftStreak', label:'// Lift Streak', defaultVal:'— <span class="unit">days</span>', sub:'weekdays only', bar:true, barId:'liftStreakBar' },
     { id:'metricSwimStreak', label:'// Swim Streak', defaultVal:'— <span class="unit">days</span>', sub:'weekdays only', bar:true, barId:'swimStreakBar' },
     { id:'metricFuel', label:'// Fuel Today', defaultVal:'0 <span class="unit">cal</span>', sub:'<span id="metricFuelSub">0g protein</span>', bar:true, barId:'fuelBar' },
-    { id:'metricWeight', label:'// Weight', defaultVal:'--- <span class="unit">lbs</span>', sub:'<span id="metricWeightProgress">—</span> · Target: <span class="tgt">163</span>', bar:true, barId:'weightBar' },
+    { id:'metricWeight', label:'// Weight', defaultVal:'--- <span class="unit">lbs</span>', sub:'<span id="metricWeightProgress">—</span> · Target: <span class="tgt">170</span>', bar:true, barId:'weightBar' },
     { id:'metricBodyFat', label:'// Body Fat', defaultVal:'~20 <span class="unit">%</span>', sub:'Target: 11–12%', bar:false },
     { id:'metricPulse', label:'// Pulse ARR', defaultVal:'1.17 <span class="unit">M</span>', sub:'$4–5M exit', bar:false },
     { id:'metricDays', label:'// Days in 2026', defaultVal:'0', sub:'executing your system', bar:true, barId:'daysBar' }
   ],
 
   goals: [
-    { icon:'ph-barbell', name:'Physical', items:['Back 100% healed','Six pack — reach 163 lbs','Basketball by July','Swim 3x a week all year','Run/walk 300 miles','Lift 3x a week from Week 3'] },
+    { icon:'ph-barbell', name:'Physical', items:['Back 100% healed','Six pack — reach 170 lbs','Basketball by July','Swim 3x a week all year','Run/walk 300 miles','Lift 3x a week from Week 3'] },
     { icon:'ph-chart-line-up', name:'Business — Pulse', items:['Grow ARR to $1.4M+','Launch /behavioral-health page','Speak at NatCon or MHCA','3x growth rate to $400–600K/yr','Own BH niche at a 9/10'] },
     { icon:'ph-graduation-cap', name:'Intellectual', items:['Harvard Masters — stay on track','Nation of Startups — progress','Shusaun — progress','Duolingo — daily streak'] },
     { icon:'ph-star', name:'Spiritual', items:['Daily scripture study','Temple worker progress','Daily prayer — morning + night'] },

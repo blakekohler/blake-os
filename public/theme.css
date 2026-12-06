@@ -160,3 +160,7 @@
 .nw-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .nw-scroll { overflow-x: auto; }
 @media (prefers-reduced-motion: reduce) { .nw *, .nw-sheet *, .nw-full * { animation: none !important; transition: none !important; } }
+
+/* Home-screen app: content starts below the status bar (the page runs edge to edge with viewport-fit=cover) */
+.page-area { padding-top: env(safe-area-inset-top, 0px); }
+.fab { bottom: calc(var(--nav-h) + var(--safe-bottom) + 14px); }
