@@ -38,6 +38,7 @@ class UserError extends Error {}
 
 // Program exercises: [{ id, name, day, cfg }]
 const PROGRAM = [];
+const isDaily = day => !!(CONFIG.workoutDays[day] && CONFIG.workoutDays[day].daily);
 for (const [day, d] of Object.entries(CONFIG.workoutDays)) {
   for (const ex of d.exercises) {
     PROGRAM.push({ id: ex.ex, name: (EXERCISES[ex.ex] && EXERCISES[ex.ex].name) || ex.ex, day, cfg: ex });
@@ -72,6 +73,9 @@ function setScore(r, inputs) {
 // Same double-progression rules as the app (index.html suggestion())
 function suggestion(cfg, sets) {
   if (!sets || !sets.length) {
+    const was = cfg.old ? ` (old best ${cfg.old})` : '';
+    if (cfg.inputs === 'weight' && cfg.start) return `Start at ${cfg.start} lb${was}, ${cfg.range ? cfg.range[0] : 8}+ reps with 2 left in the tank.`;
+    if (cfg.inputs === 'carry' && cfg.start) return `Start at ${cfg.start} lb${was} for 30s with good posture.`;
     if (cfg.inputs === 'weight') return `First time: pick a weight you can do ${cfg.range ? cfg.range[0] : 8} reps with 2 left in the tank.`;
     if (cfg.inputs === 'carry') return 'First time: pick a bell you can carry 30s with good posture.';
     return 'First time: log what you get as a baseline.';
@@ -95,8 +99,10 @@ async function nextWorkoutDay(db, date) {
     `SELECT date, workout_day FROM lift_sessions WHERE user = ? ORDER BY date`
   ).bind(USER).all();
   const todayRow = results.find(r => r.date === date);
-  if (todayRow && CONFIG.workoutDays[todayRow.workout_day]) return { day: todayRow.workout_day, why: 'already started today' };
+  if (todayRow && CONFIG.workoutDays[todayRow.workout_day] && !isDaily(todayRow.workout_day)) return { day: todayRow.workout_day, why: 'already started today' };
   const cycle = CONFIG.workoutCycle;
+  const sched = CONFIG.workoutSchedule && CONFIG.workoutSchedule[new Date(date + 'T12:00:00Z').getUTCDay()];
+  if (sched && sched !== 'weights' && CONFIG.workoutDays[sched]) return { day: sched, why: 'scheduled for this weekday (no lift today: swim, PT and a 30-min walk)' };
   const past = results.filter(r => r.date < date && cycle.includes(r.workout_day));
   if (!past.length) return { day: cycle[0], why: 'start of the cycle' };
   const last = past[past.length - 1];
@@ -237,7 +243,7 @@ const TOOLS = {
   },
 
   get_workout: {
-    description: "The workout for a day (default: today's, from the push/pull/legs cycle) with each exercise's target, last session, the progression suggestion and sets already logged.",
+    description: "The workout for a day (default: today's — Mon/Tue/Thu/Fri advance the push/pull/legs/upper cycle; Wed/Sat/Sun return the daily PT block). day='pt' gives the daily PT block on any day. Includes each exercise's target, last session, the progression suggestion and sets already logged.",
     inputSchema: { type: 'object', properties: { day: { type: 'string', enum: Object.keys(CONFIG.workoutDays), description: 'Override which workout' }, date: { type: 'string' } } },
     async run(db, a) {
       const date = dateArg(a.date);
@@ -264,7 +270,9 @@ const TOOLS = {
         };
       });
       return { date, weekday: longDate(date).split(',')[0], workout: w.name, day: pick.day, why: pick.why,
-        note: 'Supersets: alternate A1/A2 (then B, C), rest 60-90s after each pair. log_as says which fields log_set needs.', exercises };
+        note: w.daily
+          ? 'Daily PT block, ~12 min, after the swim or lift (not before the swim). Essentials alone (~6 min) count on a short day. log_as says which fields log_set needs.'
+          : 'Supersets: alternate A1/A2 (then B, C), rest 60-90s after each pair. Then the daily PT block. log_as says which fields log_set needs.', exercises };
     }
   },
 
@@ -303,7 +311,7 @@ const TOOLS = {
           `INSERT INTO lift_sessions (user, date, workout_day) VALUES (?, ?, ?)
            ON CONFLICT(user, date) DO UPDATE SET workout_day = COALESCE(excluded.workout_day, lift_sessions.workout_day)`
         ).bind(USER, date, ex.day)
-      ];
+      ].filter((_, i) => i === 0 || !isDaily(ex.day));
       // PR: same rules as the app's checkPR()
       const prType = inputs === 'reps' ? 'reps' : inputs === 'time' ? 'time' : 'weight';
       let newWt = 0, newRp = null;

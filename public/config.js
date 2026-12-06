@@ -3,7 +3,7 @@ const CONFIG = {
   title: 'Blake // Life OS',
   quote: "It's not about time — it's about <em>how many days you execute.</em>",
   trainTitle: 'Train <em>Hard.</em>',
-  trainSub: 'Lift + Swim · 5x/week',
+  trainSub: 'Swim M–F · Lift 4x · PT daily · Walk 30 daily',
   trackTitle: 'Body <em>Data.</em>',
   trackSub: '// Weight',
   goalsTitle: 'My <em>Goals.</em>',
@@ -16,13 +16,13 @@ const CONFIG = {
       'Wake up · water · light lamp','Prayer','Scriptures','Journaling / reflection','Plan day · Calendar · Top 3','Duolingo'
     ]},
     { id:'cl-move', icon:'ph-barbell', name:'Movement', time:'7:00–8:30', tasks:[
-      'Drive to pool · spiritual podcast','Lift 25–35 min','Deadhangs','Swim 20–30 min','Super protein shake · Vitamins','Make bed · Kids to school'
+      'Drive to pool · spiritual podcast','Lift ~30 min (Mon · Tue · Thu · Fri)','PT block — daily, after the swim','Swim 30 min (weekdays)','Super protein shake · Vitamins','Make bed · Kids to school'
     ]},
     { id:'cl-work', icon:'ph-briefcase', name:'Deep Work', time:'9:30–4:30', tasks:[
       'Morning deep work block','Harvard study — 30 min','Afternoon work block'
     ]},
     { id:'cl-eve', icon:'ph-house', name:'Family + Recovery', time:'5:00–9:30', tasks:[
-      'Dinner — protein + veggie','Family time','Walk 1.75 miles','Kids bedtime + prayers','Super protein shake','Reflection + tomorrow prep','Jamie time · Sleep by 9:30'
+      'Dinner — protein + veggie','Family time','Walk 30 min','Kids bedtime + prayers','Super protein shake','Reflection + tomorrow prep','Jamie time · Sleep by 9:30'
     ]}
   ],
 
@@ -30,43 +30,70 @@ const CONFIG = {
     '5am · out the door by 5:45',
     'Swam + Lifted',
     'Ate clean — ~1800 cal',
-    'Walk done — 1.75 miles'
+    'Walk done — 30 min'
   ],
 
-  // Program v2 (Dec 2026): supersets (A1/A2 = alternate, rest 60–90s after each pair), ~30 min.
+  // Program v3 (Dec 2026): 4-day lift cycle + a daily PT block. Swim every weekday, walk 30 min every day.
+  // Lifts are supersets (A1/A2 = alternate, rest 60–90s after each pair), ~30 min after the swim.
   // Progression: weight moves use double progression — hit the top of `range` on every set and the
   // app suggests the next weight up (`step` lbs for dumbbells, next bell for kettlebells).
   // Reps/time moves: beat last session by 1 rep / 5 sec. `ex` keys into EXERCISES (exercises.js).
-  workoutCycle: ['push','pull','legs'],
+  // `start` = first-session weight, set ~85% of the old-program PR so the restart isn't a ramp spike
+  // (fast ramps after time off are the documented flare trigger). `old` = that PR, for reference.
+  // Back rules baked in: supported or half-kneeling pressing, chest-supported rows, single-leg lower body
+  // instead of heavy bilateral hinges, no loaded spinal flexion, nothing that arches the low back under load.
+  workoutCycle: ['push','pull','legs','upper'],
+  // Daily blocks show as their own tab, never advance the lift cycle and never count as a lift session.
+  dailyBlocks: ['pt'],
+  // Weekday plan (0 = Sun). 'weights' = next day in the cycle, so a missed day just slides.
+  // Wed is swim + PT + walk only — the mid-week recovery day. Sat = walk (or run/walk), Sun = rest + walk.
+  workoutSchedule: { 0:'pt', 1:'weights', 2:'weights', 3:'pt', 4:'weights', 5:'weights', 6:'pt' },
   workoutDays: {
     push: { name:'Push', exercises:[
-      { ex:'db-bench', group:'A1', target:'3 × 8–12', sets:3, inputs:'weight', range:[8,12], step:5 },
-      { ex:'dead-bug', group:'A2', target:'3 × 8/side', sets:3, inputs:'reps' },
-      { ex:'one-arm-press', group:'B1', target:'3 × 8–12/side', sets:3, inputs:'weight', range:[8,12], step:5 },
-      { ex:'lateral-raise', group:'B2', target:'3 × 12–20', sets:3, inputs:'weight', range:[12,20], step:5 },
-      { ex:'pushups', group:'C1', target:'2 × AMRAP (stop 1–2 short)', sets:2, inputs:'reps' },
-      { ex:'lying-tri-ext', group:'C2', target:'2 × 10–15', sets:2, inputs:'weight', range:[10,15], step:5 },
-      { ex:'prone-press-ups', target:'10 reps', sets:0, inputs:'none', label:'PT Work' },
-      { ex:'anti-rotation-press', target:'30–60 sec hold/side', sets:2, inputs:'time', label:'PT Work' }
+      { ex:'db-bench', group:'A1', target:'3 × 6–10', sets:3, inputs:'weight', range:[6,10], step:5, start:60, old:'70×9' },
+      { ex:'band-face-pull', group:'A2', target:'3 × 15–20', sets:3, inputs:'reps' },
+      { ex:'hk-press', group:'B1', target:'3 × 8–12/side', sets:3, inputs:'weight', range:[8,12], step:5, start:30, old:'40×8 (two-arm)' },
+      { ex:'pushups', group:'B2', target:'2 × AMRAP (stop 1–2 short)', sets:2, inputs:'reps' },
+      { ex:'tate-press', group:'C1', target:'2 × 10–15', sets:2, inputs:'weight', range:[10,15], step:5, start:20 },
+      { ex:'lateral-raise', group:'C2', target:'2 × 12–20', sets:2, inputs:'weight', range:[12,20], step:5, start:15, old:'20×6' }
     ]},
     pull: { name:'Pull', exercises:[
-      { ex:'pullups', group:'A1', target:'3 × AMRAP (band if <5)', sets:3, inputs:'reps' },
-      { ex:'band-pull-apart', group:'A2', target:'3 × 15–20', sets:3, inputs:'reps' },
-      { ex:'cs-row', group:'B1', target:'3 × 8–12', sets:3, inputs:'weight', range:[8,12], step:5 },
-      { ex:'hammer-curl', group:'B2', target:'3 × 10–15', sets:3, inputs:'weight', range:[10,15], step:5 },
-      { ex:'dead-hang', group:'C1', target:'2 × max time', sets:2, inputs:'time' },
-      { ex:'bird-dog', group:'C2', target:'2 × 6/side · 10s hold', sets:2, inputs:'reps' },
-      { ex:'pt-dead-bugs', target:'2 × 10', sets:2, inputs:'reps', label:'PT Work' },
-      { ex:'side-plank-clams', target:'2 × 10', sets:2, inputs:'reps', label:'PT Work' }
+      { ex:'pullups', group:'A1', target:'3 × AMRAP (stop 1 short)', sets:3, inputs:'reps' },
+      { ex:'prone-rear-delt', group:'A2', target:'3 × 12–15', sets:3, inputs:'weight', range:[12,15], step:5, start:10 },
+      { ex:'cs-row', group:'B1', target:'3 × 8–12', sets:3, inputs:'weight', range:[8,12], step:5, start:45, old:'65×7 (DB row)' },
+      { ex:'zottman-curl', group:'B2', target:'3 × 8–12', sets:3, inputs:'weight', range:[8,12], step:5, start:20, old:'36×8 (curl)' },
+      { ex:'db-pullover', group:'C1', target:'2 × 10–15', sets:2, inputs:'weight', range:[10,15], step:5, start:30 },
+      { ex:'hammer-curl', group:'C2', target:'2 × 10–15', sets:2, inputs:'weight', range:[10,15], step:5, start:25 }
     ]},
-    legs: { name:'Legs+Core', exercises:[
-      { ex:'goblet-squat', group:'A1', target:'3 × 8–12', sets:3, inputs:'weight', range:[8,12], kb:true },
-      { ex:'sl-glute-bridge', group:'A2', target:'3 × 10–12/side', sets:3, inputs:'reps' },
-      { ex:'rdl', group:'B1', target:'3 × 8–12', sets:3, inputs:'weight', range:[8,12], step:5 },
-      { ex:'mcgill-curl-up', group:'B2', target:'3 × 5 (10s holds)', sets:3, inputs:'reps' },
-      { ex:'reverse-lunge', group:'C1', target:'2 × 8–10/side', sets:2, inputs:'weight', range:[8,10], step:5 },
-      { ex:'calf-raise', group:'C2', target:'2 × 12–20', sets:2, inputs:'weight', range:[12,20], step:5 },
-      { ex:'suitcase-carry', group:'D', target:'2 × 30–40 sec/side', sets:2, inputs:'carry', kb:true }
+    legs: { name:'Legs', exercises:[
+      { ex:'goblet-squat', group:'A1', target:'3 × 8–12', sets:3, inputs:'weight', range:[8,12], kb:true, start:50, old:'60×9' },
+      { ex:'sl-calf-raise', group:'A2', target:'3 × 10–15/side', sets:3, inputs:'weight', range:[10,15], step:5, start:20 },
+      { ex:'split-squat', group:'B1', target:'3 × 8–10/side', sets:3, inputs:'weight', range:[8,10], step:5, start:20 },
+      { ex:'hip-thrust', group:'B2', target:'3 × 10–15', sets:3, inputs:'weight', range:[10,15], step:5, start:50 },
+      { ex:'sl-rdl', group:'C1', target:'2 × 8–10/side', sets:2, inputs:'weight', range:[8,10], step:5, start:25, old:'45×7 (two-leg RDL)' },
+      { ex:'suitcase-carry', group:'C2', target:'2 × 30–40 sec/side', sets:2, inputs:'carry', kb:true, start:45 }
+    ]},
+    upper: { name:'Upper', exercises:[
+      { ex:'chinups', group:'A1', target:'3 × AMRAP (stop 1 short)', sets:3, inputs:'reps' },
+      { ex:'floor-press', group:'A2', target:'3 × 8–12', sets:3, inputs:'weight', range:[8,12], step:5, start:55 },
+      { ex:'landmine-press', group:'B1', target:'3 × 8–12/side', sets:3, inputs:'weight', range:[8,12], step:5, start:10 },
+      { ex:'band-pull-apart', group:'B2', target:'3 × 20–30', sets:3, inputs:'reps' },
+      { ex:'farmer-carry', group:'C1', target:'2 × 40 sec', sets:2, inputs:'carry', start:55, old:'70' },
+      { ex:'bear-crawl', group:'C2', target:'2 × 30–45 sec', sets:2, inputs:'time' }
+    ]},
+    // Daily PT: ~12 min. After the swim (or the lift), never before — discs are most loaded in the first hour awake.
+    // Short on time? The Essentials alone (~6 min) keep the streak. Everything here is low-load: daily is the right dose.
+    pt: { name:'PT', daily:true, exercises:[
+      { ex:'nerve-slider', target:'2 × 10/side — slide, never stretch', sets:0, inputs:'none', label:'Essentials · ~6 min' },
+      { ex:'pt-dead-bugs', target:'2 × 10', sets:2, inputs:'reps', label:'Essentials · ~6 min' },
+      { ex:'bird-dog', target:'2 × 6/side · 10s hold', sets:2, inputs:'reps', label:'Essentials · ~6 min' },
+      { ex:'side-plank-clams', target:'2 × 10/side', sets:2, inputs:'reps', label:'Essentials · ~6 min' },
+      { ex:'dead-hang', target:'1–2 × max (goal: 2:00)', sets:2, inputs:'time', label:'Essentials · ~6 min' },
+      { ex:'sl-glute-bridge', target:'2 × 10/side', sets:2, inputs:'reps', label:'Full block · +6 min' },
+      { ex:'anti-rotation-press', target:'2 × 30–45 sec/side', sets:2, inputs:'time', label:'Full block · +6 min' },
+      { ex:'mcgill-curl-up', target:'1 × 5 (10s holds)', sets:1, inputs:'reps', label:'Full block · +6 min' },
+      { ex:'plank', target:'1 × max (goal: 5:00)', sets:1, inputs:'time', label:'Full block · +6 min' },
+      { ex:'prone-press-ups', target:'10 reps — skip if anything travels down a leg', sets:0, inputs:'none', label:'Full block · +6 min' }
     ]}
   },
 

@@ -1116,13 +1116,15 @@ function renderQuote() {
   document.getElementById('quoteMount').innerHTML = `<div class="q-txt">${CONFIG.quote}</div>`;
 }
 
+const PILL_KEYS = [...CONFIG.workoutCycle, ...(CONFIG.dailyBlocks || [])];
+function isDailyBlock(key) { return !!(key && CONFIG.workoutDays[key] && CONFIG.workoutDays[key].daily); }
 function exName(ex) { return (EXERCISES[ex.ex] && EXERCISES[ex.ex].name) || ex.ex; }
 function prTypeFor(ex) { return ex.inputs === 'none' ? 'none' : ex.inputs === 'reps' ? 'reps' : ex.inputs === 'time' ? 'time' : 'weight'; }
 
 function renderWorkouts() {
   // Render day pills
   const pillsMount = document.getElementById('dayPillsMount');
-  pillsMount.innerHTML = CONFIG.workoutCycle.map((key, i) => {
+  pillsMount.innerHTML = PILL_KEYS.map((key, i) => {
     const day = CONFIG.workoutDays[key];
     return `<div class="day-pill${i===0?' active':''}" onclick="showWorkout('${key}',this)">${day.name}</div>`;
   }).join('');
@@ -1130,17 +1132,17 @@ function renderWorkouts() {
   // Render workout days with exercises
   const liftMount = document.getElementById('liftMount');
   let html = '';
-  CONFIG.workoutCycle.forEach((key, idx) => {
+  PILL_KEYS.forEach((key, idx) => {
     const day = CONFIG.workoutDays[key];
     html += `<div id="wd-${key}" class="workout-day${idx===0?' active':''}">`;
-    let inPT = false;
+    let curLabel = null;
     day.exercises.forEach(ex => {
       const name = exName(ex);
       const prType = prTypeFor(ex);
       // PT label
-      if (ex.label && !inPT) {
+      if (ex.label && ex.label !== curLabel) {
         html += `<div class="pt-label">${ex.label}</div>`;
-        inPT = true;
+        curLabel = ex.label;
       }
       const hdrL = `<div class="ex-card-hdr-l" onclick="openExSheet('${ex.ex}')">
           ${ex.group ? `<span class="ex-group">${ex.group}</span>` : ''}
@@ -1316,7 +1318,7 @@ function toggleSet(btn) {
   const wdEl = btn.closest('.workout-day');
   const dayKey = wdEl ? wdEl.id.replace('wd-', '') : null;
   // Log lift session for streak tracking — record which workout day the set belongs to
-  if (done && (!liftSessionLogged || (dayKey && dayKey !== liftSessionDay))) {
+  if (done && !isDailyBlock(dayKey) && (!liftSessionLogged || (dayKey && dayKey !== liftSessionDay))) {
     liftSessionLogged = true;
     if (dayKey) liftSessionDay = dayKey;
     liftSessions.add(TODAY);
@@ -1421,7 +1423,10 @@ function setBest(exercise, setNum, inputs, before = TODAY) {
 // Progression: what to do this session, based on the last one
 function suggestion(cfg, last) {
   if (!last) {
+    const was = cfg.old ? ` (old best ${cfg.old})` : '';
+    if (cfg.inputs === 'weight' && cfg.start) return { text: `Start at <span class="nxt">${cfg.start} lbs</span>${was} — ${cfg.range ? cfg.range[0] : 8}+ reps with 2 left in the tank`, weight: cfg.start, reps: cfg.range ? cfg.range[0] : 8 };
     if (cfg.inputs === 'weight') return { text: `First time — pick a weight you can do ${cfg.range ? cfg.range[0] : 8} reps with 2 left in the tank` };
+    if (cfg.inputs === 'carry' && cfg.start) return { text: `Start at <span class="nxt">${cfg.start} lbs</span>${was} for 30s with good posture`, weight: cfg.start, seconds: 30 };
     if (cfg.inputs === 'carry') return { text: 'First time — pick a bell you can carry 30s with good posture' };
     return { text: 'First time — log what you get. This becomes your baseline.' };
   }
@@ -1726,29 +1731,36 @@ let liftSessions = new Set();
 let liftSessionLogged = false;
 let liftSessionDay = null; // which workout day (push/pull/...) was logged today
 
-function calcStreakWeekdays(sessions) {
+// skipDow(dow) = days that don't count against the streak (weekends; for lifts, also scheduled non-lift days)
+function calcStreakWeekdays(sessions, skipDow = dow => dow === 0 || dow === 6) {
   if (!sessions.size) return 0;
   let streak = 0;
   let d = new Date(TODAY + 'T12:00:00');
   if (!sessions.has(TODAY)) d.setDate(d.getDate() - 1);
-  while (true) {
+  for (let guard = 0; guard < 3660; guard++) {
     const dow = d.getDay();
-    if (dow === 0 || dow === 6) { d.setDate(d.getDate() - 1); continue; }
     const key = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-    if (sessions.has(key)) { streak++; d.setDate(d.getDate() - 1); }
-    else break;
+    if (sessions.has(key)) { streak++; d.setDate(d.getDate() - 1); continue; }
+    if (skipDow(dow)) { d.setDate(d.getDate() - 1); continue; }
+    break;
   }
   return streak;
 }
+function isLiftDow(dow) {
+  if (!CONFIG.workoutSchedule) return dow !== 0 && dow !== 6;
+  const t = CONFIG.workoutSchedule[dow];
+  return t === 'weights' || CONFIG.workoutCycle.includes(t);
+}
+const LIFT_DAYS_PER_WEEK = [0,1,2,3,4,5,6].filter(isLiftDow).length || 5;
 
 function updateStreakDisplay() {
-  const lsStreak = calcStreakWeekdays(liftSessions);
+  const lsStreak = calcStreakWeekdays(liftSessions, dow => !isLiftDow(dow));
   const liftStreakNumEl = document.getElementById('liftStreakNum');
   if (liftStreakNumEl) liftStreakNumEl.textContent = lsStreak || '\u2014';
   const metricLiftStreakEl = document.getElementById('metricLiftStreak');
   if (metricLiftStreakEl) metricLiftStreakEl.innerHTML = (lsStreak||'\u2014') + ' <span class="unit">days</span>';
   const liftStreakBarEl = document.getElementById('liftStreakBar');
-  if (liftStreakBarEl) liftStreakBarEl.style.width = Math.min(lsStreak/5*100,100)+'%';
+  if (liftStreakBarEl) liftStreakBarEl.style.width = Math.min(lsStreak/LIFT_DAYS_PER_WEEK*100,100)+'%';
 
   if (CONFIG.showSwim) {
     const ssStreak = calcStreakWeekdays(swimSessions);
@@ -1821,8 +1833,7 @@ function autoSelectWorkoutDay(sessions) {
   if (dayId) {
     const wdEl = document.getElementById('wd-'+dayId);
     if (wdEl) wdEl.classList.add('active');
-    const allKeys = Object.keys(CONFIG.workoutDays);
-    const pillIdx = allKeys.indexOf(dayId);
+    const pillIdx = PILL_KEYS.indexOf(dayId);
     const pills = document.querySelectorAll('.day-pill');
     if (pillIdx >= 0 && pills[pillIdx]) pills[pillIdx].classList.add('active');
   }
@@ -1830,6 +1841,8 @@ function autoSelectWorkoutDay(sessions) {
   const hint = document.getElementById('workoutDayHint');
   if (dayId === null) {
     hint.textContent = '// Today: Rest Day';
+  } else if (isDailyBlock(dayId)) {
+    hint.textContent = '// Today: no lift \u00b7 ' + dayName + ' + walk 30';
   } else if (liftSessionLogged) {
     hint.textContent = '// Today: ' + dayName + ' (done \u2713)';
   } else {
@@ -1934,7 +1947,7 @@ async function renderPRs() {
 }
 function renderPRLists() {
   // Each workout day lists PRs for its own exercises (old/retired exercises drop off)
-  CONFIG.workoutCycle.forEach(key => {
+  PILL_KEYS.forEach(key => {
     const id = 'prList' + key.charAt(0).toUpperCase() + key.slice(1);
     const el = document.getElementById(id);
     if (!el) return;
