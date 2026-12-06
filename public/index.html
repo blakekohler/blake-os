@@ -1066,8 +1066,9 @@ html, body { height:100%; background:var(--black); color:var(--white); font-fami
 document.title = CONFIG.title;
 
 // ── API HELPER ──
+// A 401 means the sign-in session ended: go back to the Face ID screen
 const api = {
-  get: async (url) => { const r = await fetch(url); return r.json(); },
+  get: async (url) => { const r = await fetch(url); if (r.status === 401) { location.href = '/login'; throw new Error('signed out'); } return r.json(); },
   post: async (url, body) => { await fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) }); },
   del: async (url) => { await fetch(url, { method:'DELETE' }); }
 };

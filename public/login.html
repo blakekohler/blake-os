@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Life OS">
+<meta name="theme-color" content="#0A0A0A">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<title>Life OS · Sign in</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root { color-scheme: dark; --ink: #0A0A0A; --fg: #F2F2EE; --mute: #8A8A84; --line: #262624; --volt: #D4FF3A; --orange: #FF5A1F; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--ink); color: var(--fg); font-family: 'Archivo', 'Helvetica Neue', Arial, sans-serif; display: flex; flex-direction: column; justify-content: center; padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); gap: 18px; max-width: 520px; margin: 0 auto; }
+.mono { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--volt); }
+h1 { margin: 0; font-style: italic; font-stretch: 62%; font-weight: 900; font-size: 110px; line-height: 0.8; text-transform: uppercase; letter-spacing: -0.02em; }
+p { margin: 0; color: var(--mute); font-size: 16px; line-height: 1.45; }
+button { font: inherit; cursor: pointer; }
+.pill { height: 84px; border: none; border-radius: 42px; background: var(--volt); color: var(--ink); font-stretch: 75%; font-weight: 900; font-size: 26px; letter-spacing: 0.03em; text-transform: uppercase; margin-top: 12px; }
+.ghost { height: 52px; border: 1.5px solid var(--line); border-radius: 26px; background: none; color: var(--mute); font-size: 15px; }
+input { width: 100%; height: 60px; background: #151514; color: var(--fg); border: 1.5px solid var(--line); border-radius: 18px; padding: 0 18px; font: 600 22px 'JetBrains Mono', monospace; letter-spacing: 0.12em; text-transform: uppercase; }
+input:focus, button:focus-visible { outline: 2px solid var(--volt); outline-offset: 2px; }
+.msg { min-height: 22px; font-size: 15px; color: var(--orange); }
+#setup { display: flex; flex-direction: column; gap: 12px; }
+#setup[hidden] { display: none; }
+label { font-weight: 800; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+  <span class="mono">Life OS</span>
+  <h1>Let's go</h1>
+  <p>Sign in with Face ID. You'll stay signed in on this device for a year.</p>
+  <button class="pill" id="signIn">Sign in with Face ID</button>
+  <div class="msg" id="msg" role="status"></div>
+  <button class="ghost" id="showSetup">Set up this device</button>
+  <form id="setup" hidden>
+    <label for="code">Setup code</label>
+    <input id="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX">
+    <p style="font-size:14px">Use this once to save a passkey for Life OS. With iCloud Keychain it works on your other Apple devices too.</p>
+    <button class="pill" type="submit" style="margin-top:0">Save Face ID</button>
+  </form>
+
+<script src="/vendor/simplewebauthn-browser-14.0.0.umd.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  const { startAuthentication, startRegistration, browserSupportsWebAuthn } = SimpleWebAuthnBrowser;
+  const msg = document.getElementById('msg');
+  const say = t => { msg.textContent = t; };
+  const json = async (url, opts) => { const r = await fetch(url, opts); const b = await r.json().catch(() => ({})); if (!r.ok) throw new Error(b.error || 'Something went wrong. Try again.'); return b; };
+  const post = (url, body) => json(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const friendly = e => e && e.name === 'NotAllowedError' ? 'Cancelled. Tap the button to try again.' : (e && e.message) || 'Something went wrong. Try again.';
+  if (!browserSupportsWebAuthn()) say('This browser can’t use passkeys. Open Life OS in Safari or Chrome.');
+
+  document.getElementById('signIn').onclick = async () => {
+    say('');
+    try {
+      const options = await json('/api/auth/login');
+      const response = await startAuthentication({ optionsJSON: options });
+      await post('/api/auth/login', { response });
+      location.replace('/');
+    } catch (e) { say(friendly(e)); }
+  };
+  document.getElementById('showSetup').onclick = () => {
+    const f = document.getElementById('setup');
+    f.hidden = !f.hidden;
+    if (!f.hidden) document.getElementById('code').focus();
+  };
+  document.getElementById('setup').addEventListener('submit', async e => {
+    e.preventDefault();
+    say('');
+    const code = document.getElementById('code').value.trim();
+    try {
+      const options = await json('/api/auth/register', { headers: { 'x-setup-code': code } });
+      const response = await startRegistration({ optionsJSON: options });
+      const device = /iPhone/.test(navigator.userAgent) ? 'iPhone' : /iPad/.test(navigator.userAgent) ? 'iPad' : /Mac/.test(navigator.userAgent) ? 'Mac' : 'Device';
+      await post('/api/auth/register', { code, response, device });
+      location.replace('/');
+    } catch (err) { say(friendly(err)); }
+  });
+})();
+</script>
+</body>
+</html>
