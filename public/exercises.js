@@ -255,3 +255,6 @@ const EXERCISES = {
     back: 'Trains the side core to keep your spine straight under load. Easier on the back than a two-handed farmer carry with the same weight.'
   }
 };
+
+// Lets Pages Functions (the Claude connector) read the exercise library.
+globalThis.EXERCISES = EXERCISES;

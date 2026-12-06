@@ -599,6 +599,14 @@ html, body { height:100%; background:var(--black); color:var(--white); font-fami
 .meal-m { font-family:'DM Mono',monospace; font-size:0.52rem; color:var(--g5); margin-top:3px; letter-spacing:0.04em; }
 .meal-ic { background:none; border:none; color:var(--g5); font-size:1rem; cursor:pointer; padding:4px; }
 .meal-ic.on { color:var(--gold); }
+.study-wrap { margin:12px 20px 0; }
+.study-row { display:grid; grid-template-columns:1fr 84px; gap:8px; margin-bottom:8px; }
+.study-inp { width:100%; background:var(--g2); border:1px solid var(--g3); border-radius:8px; padding:12px; font-family:'DM Sans',sans-serif; font-size:0.85rem; color:var(--white); }
+.study-inp:focus { outline:none; border-color:var(--red); }
+.study-subs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+.study-sub { padding:6px 11px; background:var(--g2); border:1px solid var(--g3); border-radius:14px; font-size:0.7rem; color:var(--g6); cursor:pointer; }
+.study-sub.on { border-color:var(--red); color:var(--white); }
+.study-week { font-family:'DM Mono',monospace; font-size:0.52rem; letter-spacing:0.08em; color:var(--g5); text-transform:uppercase; margin-top:10px; }
 .est-items { background:var(--g2); border-radius:8px; padding:4px 12px; margin-bottom:12px; }
 .est-item { display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-bottom:1px solid var(--g3); font-size:0.75rem; color:var(--g7); }
 .est-item:last-child { border-bottom:none; }
@@ -662,6 +670,23 @@ html, body { height:100%; background:var(--black); color:var(--white); font-fami
 
       <!-- Checklist -->
       <div class="cl-section" id="checklistMount"></div>
+
+      <!-- Study -->
+      <div class="study-wrap">
+        <div class="track-card">
+          <div class="tc-lbl">// Study</div>
+          <div class="study-subs" id="studySubs"></div>
+          <div class="study-row">
+            <input class="study-inp" id="studySubject" placeholder="Subject" list="studySubjectList" autocomplete="off">
+            <input class="study-inp" id="studyMin" type="number" inputmode="numeric" placeholder="Min">
+          </div>
+          <datalist id="studySubjectList"></datalist>
+          <textarea class="notes-area" id="studyNotes" style="min-height:56px" placeholder="What did you study? e.g. Week 6 reading on platform strategy"></textarea>
+          <button class="save-btn" style="margin-top:10px" onclick="saveStudy()">Log Study</button>
+          <div id="studyMount" style="margin-top:12px"></div>
+          <div class="study-week" id="studyWeek"></div>
+        </div>
+      </div>
 
       <div class="quote-strip" id="quoteMount"></div>
       <div class="sec-gap"></div>
@@ -2188,6 +2213,52 @@ async function delMeal(id) {
   await api.del('/api/food/' + id);
   await loadFood();
 }
+// ── STUDY ──
+let studyRows = []; // past 90 days, for today's list, the weekly total and subject chips
+async function loadStudy() {
+  studyRows = await api.get(`/api/study?from=${dayKey(-89)}&to=${TODAY}`);
+  renderStudy();
+}
+function renderStudy() {
+  const today = studyRows.filter(r => r.date === TODAY);
+  document.getElementById('studyMount').innerHTML = today.map(s => `
+    <div class="meal-row">
+      <div class="meal-main"><div class="meal-n">${escHtml(s.subject)} · ${s.minutes} min</div>${s.notes ? `<div class="meal-m">${escHtml(s.notes)}</div>` : ''}</div>
+      <button class="meal-ic" onclick="delStudy(${s.id})" title="Delete">✕</button>
+    </div>`).join('');
+  const weekStart = dayKey(-6);
+  const week = studyRows.filter(r => r.date >= weekStart).reduce((t, r) => t + r.minutes, 0);
+  document.getElementById('studyWeek').textContent = `Last 7 days: ${Math.floor(week / 60)}h ${week % 60}m`;
+  // Most-used subjects first
+  const counts = {};
+  studyRows.forEach(r => { counts[r.subject] = (counts[r.subject] || 0) + 1; });
+  const subjects = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+  const cur = document.getElementById('studySubject').value;
+  document.getElementById('studySubs').innerHTML = subjects.slice(0, 6).map(s =>
+    `<span class="study-sub${s === cur ? ' on' : ''}" data-s="${escHtml(s)}" onclick="pickStudySubject(this.dataset.s)">${escHtml(s)}</span>`).join('');
+  document.getElementById('studySubjectList').innerHTML = subjects.map(s => `<option value="${escHtml(s)}">`).join('');
+}
+function pickStudySubject(s) {
+  document.getElementById('studySubject').value = s;
+  renderStudy();
+  document.getElementById('studyMin').focus();
+}
+async function saveStudy() {
+  const subject = document.getElementById('studySubject').value.trim();
+  const minutes = Number(document.getElementById('studyMin').value) || 0;
+  const notes = document.getElementById('studyNotes').value.trim();
+  if (!subject) { showToast('Add a subject', true); return; }
+  await api.post('/api/study', { date: TODAY, subject, minutes, notes });
+  document.getElementById('studyMin').value = '';
+  document.getElementById('studyNotes').value = '';
+  await loadStudy();
+  showToast('Study logged', true);
+}
+async function delStudy(id) {
+  await api.del('/api/study/' + id);
+  await loadStudy();
+}
+
 async function starMeal(id) {
   const m = foodWeek.find(x => x.id === id);
   if (!m) return;
@@ -2259,7 +2330,8 @@ async function qaSaveSwim() {
     restoreWins(),
     renderPRs().then(loadLiftSets),
     loadLiftStreak(),
-    loadFavs().then(loadFood)
+    loadFavs().then(loadFood),
+    loadStudy()
   ];
   if (CONFIG.weight) {
     promises.push(renderWeight());

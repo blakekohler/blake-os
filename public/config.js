@@ -116,3 +116,6 @@ const CONFIG = {
     { page:'365', icon:'ph-calendar-check', label:'365' }
   ]
 };
+
+// Lets Pages Functions (the Claude connector) read the program: they import this file for its side effect.
+globalThis.CONFIG = CONFIG;
