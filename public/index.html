@@ -729,6 +729,15 @@ html, body { height:100%; background:var(--black); color:var(--white); font-fami
       <!-- Checklist -->
       <div class="cl-section" id="checklistMount"></div>
 
+      <!-- Work -->
+      <div class="study-wrap">
+        <div class="track-card">
+          <div class="tc-lbl">// Work &middot; <span id="workSrc">today</span></div>
+          <textarea class="notes-area" id="workSummary" style="min-height:120px" placeholder="What you worked on today. Filled in automatically around 4:30 from your calendar and email; edit it any time."></textarea>
+          <button class="save-btn" style="margin-top:10px" onclick="saveWork()">Save Work Summary</button>
+        </div>
+      </div>
+
       <!-- Study -->
       <div class="study-wrap">
         <div class="track-card">
@@ -2641,6 +2650,19 @@ async function saveBack() {
 document.getElementById('backDate').addEventListener('change', e => { bkDraft = bkFrom(e.target.value || TODAY); renderBack(); });
 document.getElementById('bkNote').addEventListener('input', e => { bkDraft.note = e.target.value; });
 
+// ── WORK SUMMARY ──
+async function loadWork() {
+  const rows = await api.get(`/api/work?from=${TODAY}&to=${TODAY}`);
+  const w = rows[0];
+  document.getElementById('workSummary').value = w ? w.summary : '';
+  document.getElementById('workSrc').textContent = !w ? 'today' : w.source === 'auto' ? 'today · from calendar + email' : 'today · edited';
+}
+async function saveWork() {
+  await api.post('/api/work', { date: TODAY, summary: document.getElementById('workSummary').value, source: 'manual' });
+  document.getElementById('workSrc').textContent = 'today · edited';
+  showToast('Work summary saved', true);
+}
+
 // ── STUDY ──
 let studyRows = []; // past 90 days, for today's list, the weekly total and subject chips
 async function loadStudy() {
@@ -2766,6 +2788,7 @@ async function qaSaveSwim() {
     loadLiftStreak(),
     loadFavs().then(loadFood),
     loadStudy(),
+    loadWork(),
     loadBack()
   ];
   if (CONFIG.weight) {

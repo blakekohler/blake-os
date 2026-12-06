@@ -11,12 +11,14 @@ const CONFIG = {
 
   weight: { start: 185, goal: 163, placeholder: '177' },
 
+  // Checklist history is stored by position (task_index across all blocks), so reordering tasks
+  // needs a migration that remaps past days (see migrate-v6-reorder.sql).
   checklist: [
-    { id:'cl-morning', icon:'ph-sun', name:'Sacred Morning', time:'5:00–5:45', tasks:[
-      'Wake up · water · light lamp','Prayer','Scriptures','Journaling / reflection','Plan day · Calendar · Top 3','Duolingo'
+    { id:'cl-move', icon:'ph-barbell', name:'Movement', time:'5:30–7:15', tasks:[
+      'Wake up · water · light lamp','Drive to pool · spiritual podcast (5:40)','Swim 30 min (weekdays)','Lift ~30 min (Mon · Tue · Thu · Fri)','PT block — daily, after the swim','Super protein shake · Vitamins'
     ]},
-    { id:'cl-move', icon:'ph-barbell', name:'Movement', time:'7:00–8:30', tasks:[
-      'Drive to pool · spiritual podcast','Lift ~30 min (Mon · Tue · Thu · Fri)','PT block — daily, after the swim','Swim 30 min (weekdays)','Super protein shake · Vitamins','Make bed · Kids to school'
+    { id:'cl-morning', icon:'ph-sun', name:'Sacred Morning', time:'7:15–8:00', tasks:[
+      'Prayer','Scriptures','Journaling / reflection','Plan day · Calendar · Top 3','Duolingo','Make bed · Kids to school'
     ]},
     { id:'cl-work', icon:'ph-briefcase', name:'Deep Work', time:'9:30–4:30', tasks:[
       'Morning deep work block','Harvard study — 30 min','Afternoon work block'
@@ -27,7 +29,7 @@ const CONFIG = {
   ],
 
   wins: [
-    '5am · out the door by 5:45',
+    'Out the door by 5:40',
     'Swam + Lifted',
     'Ate clean — ~1800 cal',
     'Walk done — 30 min'

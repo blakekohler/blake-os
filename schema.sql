@@ -152,3 +152,13 @@ CREATE TABLE IF NOT EXISTS back_log (
   saved_at TEXT,
   PRIMARY KEY (user, date)
 );
+
+-- Work summary: one per day, written by the end-of-day routine (email + calendar) or by hand
+CREATE TABLE IF NOT EXISTS work_log (
+  user TEXT NOT NULL,
+  date TEXT NOT NULL,
+  summary TEXT NOT NULL DEFAULT '',
+  source TEXT NOT NULL DEFAULT 'manual',
+  updated_at TEXT,
+  PRIMARY KEY (user, date)
+);

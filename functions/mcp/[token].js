@@ -10,7 +10,7 @@ const USER = 'blake';
 const TZ = 'America/Denver';
 const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'];
 
-const INSTRUCTIONS = `Blake's Life OS: daily checklist, workouts (sets, PRs, progression), food (calories/macros), study log, back flare log and weight.
+const INSTRUCTIONS = `Blake's Life OS: daily checklist, workouts (sets, PRs, progression), food (calories/macros), study log, back flare log, daily work summary and weight.
 Dates are YYYY-MM-DD in Mountain time; leave date out for today. Don't assume today's date or weekday: every tool result includes "today", so read it from there (call get_day if you need it).
 For meals, estimate calories and macros yourself from what Blake describes, then call log_meal.
 For lifting, call get_workout first so you use the program's exercise names and know what to suggest.
@@ -116,14 +116,15 @@ const TOOLS = {
     inputSchema: { type: 'object', properties: { date: { type: 'string', description: 'YYYY-MM-DD, default today' } } },
     async run(db, a) {
       const date = dateArg(a.date);
-      const [cl, meals, sets, study, weight, session, back] = await Promise.all([
+      const [cl, meals, sets, study, weight, session, back, work] = await Promise.all([
         db.prepare(`SELECT task_index, done FROM checklist WHERE user = ? AND date = ?`).bind(USER, date).all(),
         db.prepare(`SELECT id, name, calories, protein, carbs, fat FROM food_log WHERE user = ? AND date = ? ORDER BY id`).bind(USER, date).all(),
         db.prepare(`SELECT exercise, set_num, weight, reps, seconds FROM lift_sets WHERE user = ? AND date = ? ORDER BY exercise, set_num`).bind(USER, date).all(),
         db.prepare(`SELECT id, subject, minutes, notes FROM study_log WHERE user = ? AND date = ? ORDER BY id`).bind(USER, date).all(),
         db.prepare(`SELECT date, value FROM weight_log WHERE user = ? AND date <= ? ORDER BY date DESC LIMIT 1`).bind(USER, date).first(),
         db.prepare(`SELECT workout_day FROM lift_sessions WHERE user = ? AND date = ?`).bind(USER, date).first(),
-        db.prepare(`SELECT * FROM back_log WHERE user = ? AND date = ?`).bind(USER, date).first()
+        db.prepare(`SELECT * FROM back_log WHERE user = ? AND date = ?`).bind(USER, date).first(),
+        db.prepare(`SELECT summary, source FROM work_log WHERE user = ? AND date = ?`).bind(USER, date).first()
       ]);
       const done = new Set(cl.results.filter(r => r.done).map(r => r.task_index));
       const totals = meals.results.reduce((t, m) => ({ calories: t.calories + m.calories, protein: t.protein + m.protein, carbs: t.carbs + m.carbs, fat: t.fat + m.fat }), { calories: 0, protein: 0, carbs: 0, fat: 0 });
@@ -139,7 +140,8 @@ const TOOLS = {
         workout: session ? { day: CONFIG.workoutDays[session.workout_day]?.name || session.workout_day, sets: byEx } : null,
         study: { total_minutes: study.results.reduce((t, s) => t + s.minutes, 0), entries: study.results },
         weight: weight ? { lbs: weight.value, on: weight.date, goal: CONFIG.weight.goal } : null,
-        back: back ? backBrief(backRow(back)) : 'not logged'
+        back: back ? backBrief(backRow(back)) : 'not logged',
+        work: work ? work.summary : 'no summary yet'
       };
     }
   },
@@ -396,6 +398,32 @@ Red flags (tell Blake to call his doctor): numbness fixed in one spot across day
     }
   },
 
+  save_work_summary: {
+    description: `Save the summary of what Blake worked on for a day (replaces that day's summary). Write it for Blake himself: 3-8 short bullets in plain words, grouped by project or customer, naming the meetings he was in, decisions made, and what he shipped or sent. Leave out email newsletters, notifications and anything he only received but did not act on. Use source "auto" when you generated it from calendar/email, "manual" when Blake dictated it.`,
+    inputSchema: { type: 'object', properties: { summary: { type: 'string' }, source: { type: 'string', enum: ['auto', 'manual'] }, date: { type: 'string', description: 'YYYY-MM-DD, default today' } }, required: ['summary'] },
+    async run(db, a) {
+      const date = dateArg(a.date);
+      const prev = await db.prepare(`SELECT source FROM work_log WHERE user = ? AND date = ?`).bind(USER, date).first();
+      if (prev && prev.source === 'manual' && a.source === 'auto') throw new UserError(`Blake already edited ${date}'s summary by hand; not overwriting it.`);
+      await db.prepare(
+        `INSERT INTO work_log (user, date, summary, source, updated_at) VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(user, date) DO UPDATE SET summary = excluded.summary, source = excluded.source, updated_at = excluded.updated_at`
+      ).bind(USER, date, a.summary.trim(), a.source === 'auto' ? 'auto' : 'manual', new Date().toISOString()).run();
+      return { saved: date };
+    }
+  },
+
+  get_work_summaries: {
+    description: 'Work summaries for the last N days, newest first.',
+    inputSchema: { type: 'object', properties: { days: { type: 'integer', description: 'Default 7, max 90' } } },
+    async run(db, a) {
+      const days = Math.min(Math.max(a.days || 7, 1), 90);
+      const to = today(), from = shiftDate(to, 1 - days);
+      const { results } = await db.prepare(`SELECT date, summary, source FROM work_log WHERE user = ? AND date BETWEEN ? AND ? ORDER BY date DESC`).bind(USER, from, to).all();
+      return { entries: results };
+    }
+  },
+
   log_weight: {
     description: 'Log body weight in lbs.',
     inputSchema: { type: 'object', properties: { lbs: { type: 'number' }, date: { type: 'string' } }, required: ['lbs'] },
@@ -412,7 +440,8 @@ Red flags (tell Blake to call his doctor): numbness fixed in one spot across day
     async run(db, a) {
       const date = dateArg(a.date);
       const s = a.task.toLowerCase();
-      const hits = CHECKLIST.map((t, i) => ({ ...t, i })).filter(t => t.task.toLowerCase().includes(s));
+      let hits = CHECKLIST.map((t, i) => ({ ...t, i })).filter(t => t.task.toLowerCase().includes(s));
+      if (hits.length > 1) { const starts = hits.filter(t => t.task.toLowerCase().startsWith(s)); if (starts.length) hits = starts; }
       if (hits.length !== 1) throw new UserError(hits.length ? `"${a.task}" matches several tasks: ${hits.map(h => h.task).join('; ')}` : `No task matches "${a.task}".`);
       const done = a.done === false ? 0 : 1;
       await db.prepare(
