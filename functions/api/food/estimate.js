@@ -81,7 +81,7 @@ export async function onRequestPost(context) {
     } else if (err instanceof Anthropic.AuthenticationError) {
       return Response.json({ error: 'The Anthropic API key is invalid.' }, { status: 502 });
     } else if (err instanceof Anthropic.APIError) {
-      return Response.json({ error: `AI request failed (${err.status}).` }, { status: 502 });
+      return Response.json({ error: `AI request failed (${err.status}): ${err.error?.error?.message || err.message}` }, { status: 502 });
     }
     throw err;
   }
