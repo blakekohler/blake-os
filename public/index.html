@@ -249,7 +249,8 @@ html, body { height:100%; background:var(--black); color:var(--white); font-fami
 .ex-pr-btn.has-pr { border-color:var(--green); color:var(--green); background:#001a0a; }
 .set-rows { padding:8px 16px 12px; display:flex; flex-direction:column; gap:8px; }
 .set-row { display:flex; align-items:center; gap:8px; }
-.set-num { font-family:'DM Mono',monospace; font-size:0.55rem; color:var(--g5); width:36px; flex-shrink:0; }
+.set-num { font-family:'DM Mono',monospace; font-size:0.55rem; color:var(--g5); width:44px; flex-shrink:0; line-height:1.3; }
+.set-pr { display:block; font-size:0.46rem; color:var(--gold); letter-spacing:0.02em; white-space:nowrap; }
 .set-inp { background:var(--g3); border:1px solid var(--g4); border-radius:6px; padding:10px; font-family:'DM Mono',monospace; font-size:0.8rem; color:var(--white); width:0; flex:1; text-align:center; -webkit-appearance:none; }
 .set-inp:focus { outline:none; border-color:var(--red); }
 .set-inp::placeholder { color:var(--g5); }
@@ -628,6 +629,41 @@ html, body { height:100%; background:var(--black); color:var(--white); font-fami
 .bk-pill { font-family:'DM Mono',monospace; font-size:0.48rem; padding:2px 6px; border-radius:8px; margin-left:6px; text-transform:uppercase; letter-spacing:0.06em; }
 .bk-pill.moving { background:#0a2a14; color:var(--green); }
 .bk-pill.fixed { background:var(--red); color:var(--white); }
+/* Workout mode: one set at a time, full screen */
+.wm { position:fixed; inset:0; z-index:400; background:var(--bg, #0a0a0a); display:none; flex-direction:column; padding:max(14px, env(safe-area-inset-top)) 20px max(18px, env(safe-area-inset-bottom)); overflow-y:auto; }
+.wm.show { display:flex; }
+.wm-top { display:flex; align-items:center; gap:12px; }
+.wm-prog { flex:1; height:4px; background:var(--g3); border-radius:2px; overflow:hidden; }
+.wm-prog i { display:block; height:100%; background:var(--red); transition:width 0.3s; }
+.wm-step { font-family:'DM Mono',monospace; font-size:0.55rem; color:var(--g5); letter-spacing:0.08em; }
+.wm-x { background:none; border:none; color:var(--g6); font-size:1.3rem; cursor:pointer; padding:4px; }
+.wm-body { flex:1; display:flex; flex-direction:column; justify-content:center; gap:14px; padding:18px 0; }
+.wm-grp { font-family:'DM Mono',monospace; font-size:0.6rem; letter-spacing:0.14em; color:var(--red); text-transform:uppercase; }
+.wm-name { font-family:'Bebas Neue',sans-serif; font-size:2.3rem; line-height:1; color:var(--white); letter-spacing:0.02em; cursor:pointer; }
+.wm-name i { font-size:1rem; color:var(--g5); vertical-align:middle; }
+.wm-set { font-family:'Bebas Neue',sans-serif; font-size:1.3rem; color:var(--g6); letter-spacing:0.05em; }
+.wm-img { width:100%; max-height:28vh; object-fit:cover; border-radius:10px; background:var(--g2); }
+.wm-info { font-size:0.8rem; color:var(--g6); line-height:1.45; background:var(--g1); border:1px solid var(--g3); border-radius:10px; padding:10px 12px; }
+.wm-info .nxt, .wm-info .up { color:var(--gold); font-weight:600; }
+.wm-fields { display:flex; flex-direction:column; gap:10px; }
+.wm-field { display:grid; grid-template-columns:64px 1fr 64px; align-items:center; gap:10px; }
+.wm-field button { height:64px; border-radius:12px; border:1px solid var(--g3); background:var(--g2); color:var(--white); font-size:1.6rem; cursor:pointer; }
+.wm-field button:active { background:var(--g3); }
+.wm-val { text-align:center; }
+.wm-val input { width:100%; background:none; border:none; text-align:center; font-family:'Bebas Neue',sans-serif; font-size:3.2rem; color:var(--white); line-height:1; padding:0; }
+.wm-val input:focus { outline:none; color:var(--gold); }
+.wm-val span { display:block; font-family:'DM Mono',monospace; font-size:0.55rem; letter-spacing:0.14em; color:var(--g5); text-transform:uppercase; }
+.wm-acts { display:grid; grid-template-columns:auto 1fr auto; gap:8px; }
+.wm-acts .save-btn { padding:18px; font-size:1.4rem; }
+.wm-ghost { padding:0 16px; background:var(--g2); border:1px solid var(--g3); border-radius:8px; color:var(--g6); font-family:'DM Mono',monospace; font-size:0.58rem; letter-spacing:0.1em; text-transform:uppercase; cursor:pointer; }
+.wm-rest { text-align:center; }
+.wm-clock { font-family:'Bebas Neue',sans-serif; font-size:6rem; color:var(--white); line-height:1; font-variant-numeric:tabular-nums; }
+.wm-rest .wm-grp { margin-bottom:8px; }
+.wm-rest-btns { display:flex; gap:8px; justify-content:center; margin-top:18px; }
+.wm-rest-btns .wm-ghost { padding:14px 18px; }
+.wm-up { margin-top:28px; font-size:0.85rem; color:var(--g6); }
+.wm-up b { display:block; font-family:'Bebas Neue',sans-serif; font-size:1.6rem; color:var(--white); font-weight:400; letter-spacing:0.02em; margin-top:4px; }
+.wm-start { width:100%; margin-top:8px; }
 .study-week { font-family:'DM Mono',monospace; font-size:0.52rem; letter-spacing:0.08em; color:var(--g5); text-transform:uppercase; margin-top:10px; }
 .est-items { background:var(--g2); border-radius:8px; padding:4px 12px; margin-bottom:12px; }
 .est-item { display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-bottom:1px solid var(--g3); font-size:0.75rem; color:var(--g7); }
@@ -733,7 +769,8 @@ html, body { height:100%; background:var(--black); color:var(--white); font-fami
         <div class="day-tabs-wrap" id="dayPillsMount"></div>
         <div id="workoutDayHint" style="padding:4px 20px 0;font-family:'DM Mono',monospace;font-size:0.52rem;letter-spacing:0.1em;color:var(--g5);text-transform:uppercase"></div>
         <div style="padding:10px 20px 0">
-          <button class="notes-save" id="copyWorkoutBtn" onclick="copyWorkoutSummary()" style="margin-top:0"><i class="ph ph-copy"></i> Copy for Trainer</button>
+          <button class="save-btn wm-start" onclick="startWorkoutMode()"><i class="ph ph-play"></i> Start Workout</button>
+          <button class="notes-save" id="copyWorkoutBtn" onclick="copyWorkoutSummary()" style="margin-top:8px"><i class="ph ph-copy"></i> Copy for Trainer</button>
         </div>
         <div id="liftMount"></div>
       </div>
@@ -939,6 +976,14 @@ html, body { height:100%; background:var(--black); color:var(--white); font-fami
 </div>
 
 <!-- EXERCISE SHEET -->
+<div class="wm" id="wm">
+  <div class="wm-top">
+    <div class="wm-step" id="wmStep"></div>
+    <div class="wm-prog"><i id="wmProg"></i></div>
+    <button class="wm-x" onclick="closeWorkoutMode()" aria-label="Exit workout mode">&#10005;</button>
+  </div>
+  <div class="wm-body" id="wmBody"></div>
+</div>
 <div class="hist-sheet" id="exSheet" onclick="if(event.target===this)closeExSheet()">
   <div class="hist-inner" style="max-height:90vh">
     <div class="hist-hdr">
@@ -1295,10 +1340,15 @@ function toggleSet(btn) {
     vals[inp.dataset.f] = inp.value === '' ? null : Number(inp.value);
   });
   const set = { date: TODAY, workout_day: dayKey, exercise, set_num: setNum, weight: vals.weight ?? null, reps: vals.reps ?? null, seconds: vals.seconds ?? null };
+  const prevBest = setBest(exercise, setNum, card.dataset.inputs);
   upsertSetLocal(set);
   api.post('/api/lift-sets', set);
-  checkPR(card, set);
+  const exPR = checkPR(card, set);
+  if (!exPR && prevBest && setScore(set, card.dataset.inputs) > setScore(prevBest, card.dataset.inputs)) {
+    showToast(`⭐ Set ${setNum} PR — ${exercise} ${fmtSet(set, card.dataset.inputs)}`);
+  }
   renderStrength();
+  renderHints();
 }
 
 // ── SET LOG ──
@@ -1358,6 +1408,16 @@ function bestSet(sets, inputs) {
   return best;
 }
 
+// Per-set PRs: the best ever set N for an exercise (before today), scored like bestSet()
+function setScore(r, inputs) {
+  return inputs === 'reps' ? (r.reps || 0) : inputs === 'time' ? (r.seconds || 0)
+    : inputs === 'carry' ? (r.weight || 0) * 1000 + (r.seconds || 0) : e1rm(r.weight, r.reps) * 1000 + (r.weight || 0);
+}
+function setBest(exercise, setNum, inputs, before = TODAY) {
+  const rows = liftSets.filter(r => r.exercise === exercise && r.set_num === setNum && r.date < before);
+  return rows.length ? rows.reduce((b, r) => setScore(r, inputs) > setScore(b, inputs) ? r : b) : null;
+}
+
 // Progression: what to do this session, based on the last one
 function suggestion(cfg, last) {
   if (!last) {
@@ -1410,6 +1470,8 @@ function renderHints() {
       hint.innerHTML = txt + sug.text;
     }
     card.querySelectorAll('.set-row').forEach((row, i) => {
+      const best = setBest(exercise, i + 1, inputs);
+      row.querySelector('.set-num').innerHTML = `SET ${i + 1}${best ? `<span class="set-pr">PR ${fmtSet(best, inputs)}</span>` : ''}`;
       const prev = last ? (last.sets[i] || last.sets[last.sets.length - 1]) : null;
       row.querySelectorAll('.set-inp').forEach(inp => {
         const f = inp.dataset.f;
@@ -1454,20 +1516,20 @@ function prLabel(inputs, pr) {
 function checkPR(card, set) {
   const prType = card.dataset.prType;
   const inputs = card.dataset.inputs;
-  if (!prType || prType === 'none') return;
+  if (!prType || prType === 'none') return false;
   const exercise = card.dataset.exercise;
   let newWt = 0, newRp = null;
-  if (inputs === 'weight') { newWt = set.weight || 0; newRp = set.reps; if (!newWt) return; }
-  else if (inputs === 'carry') { newWt = set.weight || 0; newRp = set.seconds; if (!newWt) return; }
-  else if (inputs === 'reps') { newRp = set.reps || 0; if (!newRp) return; }
-  else if (inputs === 'time') { newWt = set.seconds || 0; if (!newWt) return; }
+  if (inputs === 'weight') { newWt = set.weight || 0; newRp = set.reps; if (!newWt) return false; }
+  else if (inputs === 'carry') { newWt = set.weight || 0; newRp = set.seconds; if (!newWt) return false; }
+  else if (inputs === 'reps') { newRp = set.reps || 0; if (!newRp) return false; }
+  else if (inputs === 'time') { newWt = set.seconds || 0; if (!newWt) return false; }
   const cur = prCache[exercise];
   let isNewPR = false;
   if (!cur) { isNewPR = true; }
   else if (prType === 'weight' && (newWt > cur.wt || (newWt === cur.wt && (newRp||0) > (cur.rp||0)))) { isNewPR = true; }
   else if (prType === 'reps' && newRp > (cur.rp||0)) { isNewPR = true; }
   else if (prType === 'time' && newWt > (cur.wt||0)) { isNewPR = true; }
-  if (!isNewPR) return;
+  if (!isNewPR) return false;
   const first = !cur;
   prCache[exercise] = { wt: newWt, rp: newRp, date: TODAY };
   api.post('/api/prs', { exercise, weight: newWt, reps: newRp, date: TODAY, pr_type: prType });
@@ -1480,6 +1542,7 @@ function checkPR(card, set) {
   }
   if (!first) showToast('⭐ New PR — ' + exercise + ' ' + prLabel(inputs, prCache[exercise]));
   renderPRLists();
+  return !first; // true when a PR toast was shown
 }
 
 let toastTimer;
@@ -2267,6 +2330,199 @@ async function delMeal(id) {
   await api.del('/api/food/' + id);
   await loadFood();
 }
+// ── WORKOUT MODE ──
+// Walks the selected day one set at a time (supersets alternate A1 → A2, then rest), logging through the
+// same set rows as the cards so PRs, hints and streaks behave exactly like tapping ✓.
+const WM_REST = 75; // seconds after each superset round / between sets
+let wm = { steps: [], i: 0, timer: null, restEnd: 0, wake: null, logged: 0 };
+
+function wmBuildSteps(dayKey) {
+  const day = CONFIG.workoutDays[dayKey];
+  // Blocks: exercises sharing a group letter (A1, A2) superset; everything else stands alone
+  const blocks = [];
+  day.exercises.forEach(ex => {
+    const letter = ex.group ? ex.group.replace(/\d+$/, '') : null;
+    const prev = blocks[blocks.length - 1];
+    if (letter && prev && prev.letter === letter) prev.items.push(ex);
+    else blocks.push({ letter, items: [ex] });
+  });
+  const steps = [];
+  blocks.forEach(b => {
+    const rounds = Math.max(1, ...b.items.map(ex => ex.inputs === 'none' ? 1 : ex.sets || 1));
+    for (let s = 1; s <= rounds; s++) {
+      b.items.forEach((ex, k) => {
+        const sets = ex.inputs === 'none' ? 1 : ex.sets || 1;
+        if (s > sets) return;
+        const lastInRound = b.items.slice(k + 1).every(e => s > (e.inputs === 'none' ? 1 : e.sets || 1));
+        steps.push({ dayKey, ex, set: s, sets, restAfter: lastInRound });
+      });
+    }
+  });
+  return steps;
+}
+function wmRow(step) {
+  const card = document.querySelector(`#wd-${step.dayKey} .ex-card[data-ex="${step.ex.ex}"]`);
+  if (!card) return {};
+  const row = step.ex.inputs === 'none' ? card.querySelector('.ex-card-hdr') : card.querySelector(`.set-row[data-set="${step.set}"]`);
+  const check = row && row.querySelector('.set-check');
+  return { card, row, check, done: !!(check && check.classList.contains('done')) };
+}
+
+async function startWorkoutMode() {
+  const active = document.querySelector('.workout-day.active');
+  const dayKey = active ? active.id.replace('wd-', '') : CONFIG.workoutCycle[0];
+  wm.steps = wmBuildSteps(dayKey);
+  wm.logged = 0;
+  const firstOpen = wm.steps.findIndex(s => !wmRow(s).done);
+  wm.i = firstOpen < 0 ? 0 : firstOpen;
+  document.getElementById('wm').classList.add('show');
+  document.body.style.overflow = 'hidden';
+  try { wm.wake = await navigator.wakeLock.request('screen'); } catch (e) { wm.wake = null; }
+  if (firstOpen < 0) wmFinish(); else wmShowStep();
+}
+function closeWorkoutMode() {
+  clearInterval(wm.timer);
+  document.getElementById('wm').classList.remove('show');
+  document.body.style.overflow = '';
+  if (wm.wake) { wm.wake.release().catch(() => {}); wm.wake = null; }
+}
+function wmHeader() {
+  document.getElementById('wmStep').textContent = `${Math.min(wm.i + 1, wm.steps.length)} / ${wm.steps.length}`;
+  document.getElementById('wmProg').style.width = (wm.i / wm.steps.length * 100) + '%';
+}
+
+const WM_FIELDS = {
+  weight: [['weight', 'lbs'], ['reps', 'reps']], reps: [['reps', 'reps']], time: [['seconds', 'sec']], carry: [['weight', 'lbs'], ['seconds', 'sec']], none: []
+};
+function wmStart(step, f) {
+  // Prefill: what's in the row now → earlier set today → the progression suggestion → same set last session
+  const { row } = wmRow(step);
+  const inp = row && row.querySelector(`.set-inp[data-f="${f}"]`);
+  if (inp && inp.value !== '') return Number(inp.value);
+  const exercise = exName(step.ex);
+  const today = liftSets.filter(r => r.date === TODAY && r.exercise === exercise && r.set_num < step.set).sort((a, b) => b.set_num - a.set_num)[0];
+  if (today && today[f] != null) return today[f];
+  if (inp && inp.placeholder && inp.classList.contains('prefill')) return Number(inp.placeholder);
+  const last = lastSessionBefore(exercise);
+  const same = last && (last.sets.find(r => r.set_num === step.set) || last.sets[last.sets.length - 1]);
+  return same && same[f] != null ? same[f] : (f === 'reps' ? (step.ex.range ? step.ex.range[0] : 10) : f === 'seconds' ? 30 : 0);
+}
+function wmShowStep() {
+  clearInterval(wm.timer);
+  wmHeader();
+  const step = wm.steps[wm.i];
+  const ex = step.ex, info = EXERCISES[ex.ex] || {};
+  const exercise = exName(ex);
+  const last = lastSessionBefore(exercise);
+  const sug = ex.inputs === 'none' ? null : suggestion(ex, last);
+  const fields = WM_FIELDS[ex.inputs] || [];
+  const { done } = wmRow(step);
+  const d = last ? new Date(last.date + 'T12:00:00') : null;
+  document.getElementById('wmBody').innerHTML = `
+    <div>
+      <div class="wm-grp">${ex.group || ex.label || 'Exercise'}${done ? ' · logged' : ''}</div>
+      <div class="wm-name" onclick="openExSheet('${ex.ex}')">${escHtml(exercise)} <i class="ph ph-info"></i></div>
+      <div class="wm-set">${ex.inputs === 'none' ? ex.target : `Set ${step.set} of ${step.sets} · ${ex.target}`}</div>
+    </div>
+    ${info.img ? `<img class="wm-img" src="/img/exercises/${ex.ex}-0.jpg" alt="" onclick="openExSheet('${ex.ex}')">` : ''}
+    ${last || sug ? `<div class="wm-info">${setBest(exercise, step.set, ex.inputs) ? `Set ${step.set} PR: <b style="color:var(--gold)">${fmtSet(setBest(exercise, step.set, ex.inputs), ex.inputs)}</b><br>` : ''}${last ? `Last (${MONTHS[d.getMonth()]} ${d.getDate()}): ${last.sets.map(r => fmtSet(r, ex.inputs)).join(' · ')}<br>` : ''}${sug ? sug.text : ''}</div>` : ''}
+    <div class="wm-fields">${fields.map(([f, unit]) => `
+      <div class="wm-field">
+        <button onclick="wmBump('${f}',-1)" aria-label="Less">&minus;</button>
+        <div class="wm-val"><input id="wm-${f}" type="number" inputmode="decimal" value="${wmStart(step, f)}"><span>${unit}</span></div>
+        <button onclick="wmBump('${f}',1)" aria-label="More">+</button>
+      </div>`).join('')}</div>
+    <div class="wm-acts">
+      <button class="wm-ghost" onclick="wmGo(-1)" ${wm.i === 0 ? 'disabled style="opacity:0.3"' : ''}>Back</button>
+      <button class="save-btn" onclick="wmLog()">${ex.inputs === 'none' ? 'Done' : done ? 'Update Set' : 'Log Set'}</button>
+      <button class="wm-ghost" onclick="wmGo(1)">Skip</button>
+    </div>`;
+}
+function wmBump(f, dir) {
+  const step = wm.steps[wm.i];
+  const inc = f === 'weight' ? (step.ex.step || 5) : f === 'seconds' ? 5 : 1;
+  const el = document.getElementById('wm-' + f);
+  el.value = Math.max(0, (Number(el.value) || 0) + dir * inc);
+}
+function wmLog() {
+  const step = wm.steps[wm.i];
+  const { row, check, done } = wmRow(step);
+  if (!check) return wmGo(1);
+  if (step.ex.inputs !== 'none') {
+    (WM_FIELDS[step.ex.inputs] || []).forEach(([f]) => {
+      const inp = row.querySelector(`.set-inp[data-f="${f}"]`);
+      if (inp) inp.value = document.getElementById('wm-' + f).value;
+    });
+    if (done) toggleSet(check); // un-log so the edit re-saves
+    toggleSet(check);
+    renderHints();
+  } else if (!done) {
+    toggleSet(check);
+  }
+  wm.logged++;
+  if (wm.i >= wm.steps.length - 1) return wmFinish();
+  if (step.restAfter && step.ex.inputs !== 'none') wmRest(WM_REST);
+  else wmGo(1);
+}
+function wmGo(dir) {
+  wm.i = Math.max(0, wm.i + dir);
+  if (wm.i >= wm.steps.length) return wmFinish();
+  wmShowStep();
+}
+function wmRest(secs) {
+  wm.restEnd = Date.now() + secs * 1000;
+  const next = wm.steps[wm.i + 1];
+  wmHeader();
+  document.getElementById('wmBody').innerHTML = `
+    <div class="wm-rest">
+      <div class="wm-grp">Rest</div>
+      <div class="wm-clock" id="wmClock"></div>
+      <div class="wm-rest-btns">
+        <button class="wm-ghost" onclick="wm.restEnd -= 15000; wmTick()">&minus;15s</button>
+        <button class="wm-ghost" onclick="wm.restEnd += 15000; wmTick()">+15s</button>
+        <button class="wm-ghost" style="border-color:var(--red);color:var(--white)" onclick="wmGo(1)">Skip rest</button>
+      </div>
+      <div class="wm-up">Up next<b>${escHtml(exName(next.ex))}</b>${next.ex.inputs === 'none' ? '' : `Set ${next.set} of ${next.sets}`}</div>
+    </div>`;
+  wmTick();
+  wm.timer = setInterval(wmTick, 250);
+}
+function wmTick() {
+  const left = Math.ceil((wm.restEnd - Date.now()) / 1000);
+  const el = document.getElementById('wmClock');
+  if (left <= 0) {
+    clearInterval(wm.timer);
+    wmBeep();
+    return wmGo(1);
+  }
+  if (el) el.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+}
+function wmBeep() {
+  try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {}
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.25].forEach(t => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = 880; g.gain.value = 0.15;
+      o.connect(g); g.connect(ctx.destination);
+      o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.15);
+    });
+  } catch (e) {}
+}
+function wmFinish() {
+  clearInterval(wm.timer);
+  wm.i = wm.steps.length;
+  wmHeader();
+  const done = wm.steps.filter(s => wmRow(s).done).length;
+  document.getElementById('wmBody').innerHTML = `
+    <div class="wm-rest">
+      <div class="wm-grp">Workout complete</div>
+      <div class="wm-clock" style="font-size:4rem">${done} / ${wm.steps.length}</div>
+      <div class="wm-up">sets and moves logged</div>
+      <div class="wm-rest-btns"><button class="save-btn" style="max-width:240px" onclick="closeWorkoutMode()">Close</button></div>
+    </div>`;
+}
+
 // ── BACK FLARE LOG ──
 const BK_SEV = ['Quiet', 'Static', 'Noticeable', 'Loud', 'Rough'];
 const BK_PATTERN = [['moving', 'Moved around'], ['fixed', 'Stayed in one spot']];

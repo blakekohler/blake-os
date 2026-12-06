@@ -62,6 +62,13 @@ function fmtSet(r, inputs) {
   return `${r.weight ?? '-'} x ${r.reps ?? '-'}`;
 }
 
+// Per-set PR scoring, same as the app's setScore()
+function setScore(r, inputs) {
+  const e1rm = (w, n) => w ? Math.round(w * (1 + (n || 0) / 30)) : 0;
+  return inputs === 'reps' ? (r.reps || 0) : inputs === 'time' ? (r.seconds || 0)
+    : inputs === 'carry' ? (r.weight || 0) * 1000 + (r.seconds || 0) : e1rm(r.weight, r.reps) * 1000 + (r.weight || 0);
+}
+
 // Same double-progression rules as the app (index.html suggestion())
 function suggestion(cfg, sets) {
   if (!sets || !sets.length) {
@@ -248,6 +255,11 @@ const TOOLS = {
           name, group: ex.group || ex.label || '', target: ex.target, sets: ex.sets, log_as: ex.inputs,
           last: lastDate ? `${lastDate}: ${last.map(r => fmtSet(r, ex.inputs)).join(', ')}` : null,
           suggestion: ex.inputs === 'none' ? null : suggestion(ex, last),
+          set_prs: ex.inputs === 'none' ? null : [...Array(ex.sets)].map((_, i) => {
+            const rows = mine.filter(r => r.date < date && r.set_num === i + 1);
+            const best = rows.length ? rows.reduce((b, r) => setScore(r, ex.inputs) > setScore(b, ex.inputs) ? r : b) : null;
+            return `set ${i + 1}: ${best ? fmtSet(best, ex.inputs) : 'none yet'}`;
+          }),
           logged_today: mine.filter(r => r.date === date).map(r => `set ${r.set_num}: ${fmtSet(r, ex.inputs)}`)
         };
       });
