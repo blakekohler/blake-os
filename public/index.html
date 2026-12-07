@@ -1127,7 +1127,7 @@ function renderChecklist() {
       </div>
       <div class="cl-items">
         ${block.tasks.map(t => { const m = (CONFIG.taskMeta || {})[t] || {}; const off = m.days && !m.days.includes(now.getDay());
-          return `<div class="task-row" onclick="toggleTask(this)"${off ? ' style="display:none"' : ''}><div class="task-box"></div><span class="task-lbl">${t}${m.monthly ? ' <span class="cl-time">monthly</span>' : ''}</span></div>`; }).join('')}
+          return `<div class="task-row" onclick="toggleTask(this)"${off ? ' style="display:none"' : ''}><div class="task-box"></div><span class="task-lbl">${t}${m.monthly || m.weekly ? ` <span class="cl-time">${m.monthly ? 'monthly' : 'weekly'}</span>` : ''}</span></div>`; }).join('')}
       </div>
     </div>`
   ).join('');
@@ -1258,7 +1258,7 @@ function renderTrackPage() {
 
   document.getElementById('wstatsMount').innerHTML = `
     <div class="wstat"><div class="wstat-lbl">Start</div><div class="wstat-val">${WEIGHT_START} lbs</div></div>
-    <div class="wstat"><div class="wstat-lbl">Goal</div><div class="wstat-val gld">${WEIGHT_GOAL} lbs</div></div>
+    <div class="wstat"><div class="wstat-lbl" id="statGoalLbl">Goal</div><div class="wstat-val gld" id="statGoal">${WEIGHT_GOAL} lbs</div></div>
     <div class="wstat"><div class="wstat-lbl">Lost</div><div class="wstat-val grn" id="statLost">\u2014</div></div>
     <div class="wstat"><div class="wstat-lbl">To Go</div><div class="wstat-val" id="statToGo">\u2014</div></div>
   `;
@@ -2005,7 +2005,13 @@ async function renderWeight() {
     const statLostEl = document.getElementById('statLost');
     const statToGoEl = document.getElementById('statToGo');
     if (statLostEl) statLostEl.textContent=`\u2193 ${(WEIGHT_START-latest).toFixed(1)} lbs`;
-    if (statToGoEl) statToGoEl.textContent=latest>WEIGHT_GOAL?`${(latest-WEIGHT_GOAL).toFixed(1)} lbs`:'GOAL HIT';
+    // Two phases: cut to the goal, then (once any weigh-in reaches it) build back up to CONFIG.weight.then
+    const building = CONFIG.weight.then && Object.entries(log).some(([d, v]) => d >= (CONFIG.weight.since || '') && v <= WEIGHT_GOAL);
+    const target = building ? CONFIG.weight.then : WEIGHT_GOAL;
+    document.getElementById('statGoalLbl').textContent = building ? 'Build to' : 'Cut to';
+    document.getElementById('statGoal').textContent = target + ' lbs';
+    document.querySelectorAll('#metricsMount .tgt').forEach(el => { el.textContent = target; });
+    if (statToGoEl) statToGoEl.textContent = building ? (latest < target ? `+${(target-latest).toFixed(1)} lbs` : 'GOAL HIT') : (latest > target ? `${(latest-target).toFixed(1)} lbs` : 'GOAL HIT');
     if(!log[TODAY]) document.getElementById('weightInp').placeholder=latest;
     else document.getElementById('weightInp').value=latest;
     const metricWeightEl = document.getElementById('metricWeight');

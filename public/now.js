@@ -32,14 +32,18 @@
     return r ? hm(r.at) : null;
   }
   const startOf = task => taskAt(task) ?? hm(task.b.start);
-  const applies = (task, date) => !task.m.monthly && (!task.m.days || task.m.days.includes(dow(date)));
+  const applies = (task, date) => !task.m.monthly && !task.m.weekly && (!task.m.days || task.m.days.includes(dow(date)));
+  const blockOf = task => (task.m.with && CONFIG.checklist.find(b => b.id === task.m.with)) || task.b;
   // "Lift ~30 min (Mon · Tue · Thu · Fri)" → "Lift ~30 min"
   const short = n => n.split(/ (?:·|—|\()/)[0].trim();
 
-  const S = { hist: {}, journal: [], skipMap: {}, later: [], fast: null, fasts: [], ach: null, quorum: { roster: [], events: [] }, food: [], weights: {}, you: 'streaks', jf: 'all', pending: null, force: -1 };
+  const S = { hist: {}, journal: [], skipMap: {}, later: [], fast: null, fasts: [], ach: null, quorum: { roster: [], events: [] }, food: [], weights: {}, goals: null, quote: null, quoteSkip: 0, you: 'streaks', jf: 'all', pending: null, force: -1 };
   const done = (i, d = TODAY) => !!(S.hist[d] && S.hist[d][i]);
   const skipped = (i, d) => !!(S.skipMap[d] && S.skipMap[d].has(i));
   const monthDone = (i, month = MONTH) => Object.keys(S.hist).some(d => d.startsWith(month) && S.hist[d][i]);
+  // Weeks run Sunday to Saturday (planning happens on Sunday)
+  const weekOf = d => addDays(d, -dow(d));
+  const weekDone = (i, week = weekOf(TODAY)) => Object.keys(S.hist).some(d => d >= week && d <= addDays(week, 6) && S.hist[d][i]);
   const isOpen = t => !done(t.i) && !skipped(t.i, TODAY);
 
   // ── streaks: count only days a task applies; skipped days and today-not-yet-done don't break a run ──
@@ -48,7 +52,12 @@
     streakCache = streakCache || {};
     if (streakCache[t.i]) return streakCache[t.i];
     let run = 0, best = 0;
-    if (t.m.monthly) {
+    if (t.m.weekly) {
+      const dates = Object.keys(S.hist).sort();
+      for (let w = weekOf(dates[0] || TODAY); w <= weekOf(TODAY); w = addDays(w, 7)) {
+        if (weekDone(t.i, w)) { run++; best = Math.max(best, run); } else if (w !== weekOf(TODAY)) run = 0;
+      }
+    } else if (t.m.monthly) {
       const months = [...new Set(Object.keys(S.hist).map(d => d.slice(0, 7)))].sort();
       let m = months[0];
       while (m && m <= MONTH) {
@@ -96,11 +105,14 @@
 
   // ── load ──
   async function load() {
-    const [hist, journal, fasts, ach, quorum, food, weights] = await Promise.all([
+    const [hist, journal, fasts, ach, quorum, food, weights, goals, quote] = await Promise.all([
       api.get('/api/checklist'), api.get('/api/journal?from=' + addDays(TODAY, -730)), api.get('/api/fasts'),
       api.get('/api/achievements'), api.get('/api/quorum?from=' + addDays(TODAY, -730)),
-      api.get(`/api/food?from=${addDays(TODAY, -180)}&to=${TODAY}`), api.get('/api/weight')
+      api.get(`/api/food?from=${addDays(TODAY, -180)}&to=${TODAY}`), api.get('/api/weight'),
+      api.get('/api/goals').catch(() => null), api.get(`/api/quote?date=${TODAY}&skip=${S.quoteSkip}`).catch(() => null)
     ]);
+    S.goals = goals;
+    S.quote = quote && quote.quote;
     S.hist = hist || {};
     S.journal = journal || [];
     S.skipMap = {};
@@ -132,9 +144,9 @@
   function groups() {
     const g = new Map();
     TASKS.filter(t => applies(t, TODAY)).forEach(t => {
-      const own = taskAt(t) != null;
-      const k = own ? 'at' + t.i : 'b' + t.b.id;
-      if (!g.has(k)) g.set(k, { start: startOf(t), end: own ? startOf(t) + 60 : hm(t.b.end), name: own ? short(t.t) : t.b.name, color: t.b.color || 'var(--volt)', tasks: [] });
+      const own = taskAt(t) != null, b = blockOf(t);
+      const k = own ? 'at' + t.i : 'b' + b.id;
+      if (!g.has(k)) g.set(k, { start: own ? taskAt(t) : hm(b.start), end: own ? taskAt(t) + 60 : hm(b.end), name: own ? short(t.t) : b.name, color: b.color || 'var(--volt)', tasks: [] });
       g.get(k).tasks.push(t);
     });
     return [...g.values()].sort((a, b) => a.start - b.start);
@@ -193,6 +205,13 @@
     return bestRun(days);
   }
   const minWeight = () => Math.min(Infinity, ...Object.values(S.weights));
+  // Pounds regained (as muscle) since the first weigh-in at or under the cut goal
+  function builtUp() {
+    const hit = Object.keys(S.weights).sort().find(d => d >= (CONFIG.weight.since || '') && S.weights[d] <= CONFIG.weight.goal);
+    if (!hit) return 0;
+    const after = Object.keys(S.weights).filter(d => d >= hit).map(d => S.weights[d]);
+    return Math.max(0, Math.max(...after) - CONFIG.weight.goal);
+  }
   const BADGES = () => {
     const prayer = byName('Prayer'), scr = byName('Scriptures');
     const minister = TASKS.find(t => t.m.list === 'ministering');
@@ -217,6 +236,7 @@
       { id: 'quorum-4', name: 'Quorum Builder', what: 'Record 4 quorum meetings', ic: 'people', have: sundays, need: 4 },
       { id: 'fast-1', name: 'First Fast', what: 'Finish a fast with a purpose', ic: 'flame', have: Math.min(1, S.fasts.filter(f => f.ended_at && f.intents.length).length), need: 1 },
       { id: 'sub-175', name: 'Sub-175', what: 'Weigh in under 175 lbs', ic: 'scale', have: isFinite(w) ? Math.max(0, CONFIG.weight.start - w) : 0, need: CONFIG.weight.start - 174.9, label: isFinite(w) ? `best ${w} lbs` : 'no weigh-ins' },
+      ...(CONFIG.weight.then ? [{ id: 'rebuilt', name: 'Rebuilt', what: `Cut to ${CONFIG.weight.goal}, then build back to ${CONFIG.weight.then}`, ic: 'bolt', have: builtUp(), need: CONFIG.weight.then - CONFIG.weight.goal, label: builtUp() ? `${Math.round(builtUp() * 10) / 10} lbs back` : `cut to ${CONFIG.weight.goal} first` }] : []),
       { id: 'goal-weight', name: 'Goal Weight', what: `Weigh in at ${CONFIG.weight.goal} lbs`, ic: 'star', have: isFinite(w) ? Math.max(0, CONFIG.weight.start - w) : 0, need: CONFIG.weight.start - CONFIG.weight.goal, label: isFinite(w) ? `best ${w} lbs` : 'no weigh-ins' }
     ].map(b => ({ ...b, got: S.ach[b.id] || null, earned: b.have >= b.need }));
   };
@@ -313,21 +333,21 @@
       h += `<div class="nw-sec"><span class="nw-mono nw-mute">Catch up · missed earlier</span><div class="nw-list">` +
         st.catchUp.slice(0, S.allCatch ? 99 : 5).map(t => `<div class="nw-row"><button class="nw-mini" data-act="done" data-i="${t.i}" aria-label="Mark ${esc(t.t)} done">${svg('check', 14, 2.6)}</button><span class="nm">${esc(t.t)}</span><span class="nw-mono nw-mute">${esc(t.b.name.split(' ')[0])}</span></div>`).join('') + `</div>${st.catchUp.length > 5 && !S.allCatch ? `<button class="nw-ghost" data-act="allcatch">+ ${st.catchUp.length - 5} more</button>` : ''}</div>`;
     }
-    const monthly = TASKS.filter(t => t.m.monthly);
-    if (monthly.length) {
-      const day = Number(TODAY.slice(8));
-      h += `<div class="nw-sec"><span class="nw-mono nw-mute">This month · ${MONTHS[Number(MONTH.slice(5)) - 1]}</span><div class="nw-list">` +
-        monthly.map(t => monthDone(t.i)
-          ? `<div class="nw-row did"><span class="tag">${svg('check', 16, 2.6)}</span><span class="nm">${esc(t.t)}</span><span class="nw-mono nw-mute">${taskStreak(t).cur} mo</span></div>`
-          : `<div class="nw-row"><button class="nw-mini" data-act="done" data-i="${t.i}" aria-label="Mark ${esc(t.t)} done">${svg('check', 14, 2.6)}</button><span class="nm">${esc(t.t)}</span><span class="nw-mono" style="color:${day >= 20 ? 'var(--orange)' : 'var(--g6)'}">${day >= 20 ? 'due' : 'open'}</span></div>`).join('') + `</div></div>`;
-    }
+    // Weekly items are due by Friday, monthly ones by the 20th
+    const period = (label, list, isDone, unit, late) => list.length ? `<div class="nw-sec"><span class="nw-mono nw-mute">${label}</span><div class="nw-list">` +
+      list.map(t => isDone(t.i)
+        ? `<div class="nw-row did"><span class="tag">${svg('check', 16, 2.6)}</span><span class="nm">${esc(t.t)}</span><span class="nw-mono nw-mute">${taskStreak(t).cur} ${unit}</span></div>`
+        : `<div class="nw-row"><button class="nw-mini" data-act="done" data-i="${t.i}" aria-label="Mark ${esc(t.t)} done">${svg('check', 14, 2.6)}</button><span class="nm">${esc(t.t)}</span><span class="nw-mono" style="color:${late ? 'var(--orange)' : 'var(--g6)'}">${late ? 'due' : 'open'}</span></div>`).join('') + `</div></div>` : '';
+    h += period('This week', TASKS.filter(t => t.m.weekly), i => weekDone(i), 'wk', dow(TODAY) >= 5);
+    h += period(`This month · ${MONTHS[Number(MONTH.slice(5)) - 1]}`, TASKS.filter(t => t.m.monthly), i => monthDone(i), 'mo', Number(TODAY.slice(8)) >= 20);
     if (!S.fast) h += `<button class="nw-ghost" data-act="fast" style="color:var(--cyan)">Start a fast</button>`;
     const hb = habits();
     h += `<div class="nw-tiles">` + hb.slice(0, 4).map(x => `<button class="nw-tile" data-go="streaks" style="background:${x.c}"><b>${x.cur}</b><span>${esc(x.n.replace(/ \d+g$/, ''))}</span></button>`).join('') + `</div>`;
     const bs = BADGES();
     const nextB = bs.filter(b => !b.got).sort((a, b) => (b.have / b.need) - (a.have / a.need))[0];
     if (nextB) h += badgeCard(nextB, true);
-    h += `<div class="nw-links"><button class="nw-ghost" data-act="page" data-page="today">Full checklist</button><button class="nw-ghost" data-go="quorum">Quorum</button><button class="nw-ghost" data-go="journal">Journal</button></div>`;
+    if (S.quote) h += `<button class="nw-quote" data-act="quote" aria-label="Show another quote"><span class="nw-mono nw-mute">From your quotes</span><p>${esc(S.quote.text)}</p></button>`;
+    h += `<div class="nw-links"><button class="nw-ghost" data-act="page" data-page="today">Full checklist</button><button class="nw-ghost" data-go="goals">Goals</button><button class="nw-ghost" data-go="quorum">Quorum</button><button class="nw-ghost" data-go="journal">Journal</button></div>`;
     mount.innerHTML = h;
     if (cur) fitTask($('nwTask'));
   }
@@ -359,6 +379,7 @@
     else if (a === 'endfast') endFastSheet();
     else if (a === 'page') openPage(el.dataset.page);
     else if (a === 'allcatch') { S.allCatch = true; renderNow(); }
+    else if (a === 'quote') nextQuote();
   });
 
   async function complete(t, after) {
@@ -418,7 +439,7 @@
   function counts(kind) {
     const c = {};
     if (kind === 'fast') S.fasts.forEach(f => f.intents.forEach(n => { c[n] = (c[n] || 0) + 1; }));
-    else S.journal.filter(j => j.kind === kind).forEach(j => (j.data.items || []).forEach(n => { c[n] = (c[n] || 0) + 1; }));
+    else S.journal.filter(j => j.kind === kind && j.date >= addDays(TODAY, -365)).forEach(j => (j.data.items || []).forEach(n => { c[n] = (c[n] || 0) + 1; }));
     if (kind === 'fast') counts('prayer').forEach(([n]) => { if (!(n in c)) c[n] = 0; });
     return Object.entries(c).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   }
@@ -701,11 +722,113 @@
     wireSkip(async () => { closeSheet(); if (t) { await check(t.i); finished(t); } });
   }
 
+  // ── GOALS (yearly; definitions and hand-logged progress live in D1, auto ones count from the app) ──
+  const fmtG = (v, unit) => {
+    if (v == null) return '—';
+    if (unit === '$') return '$' + (v >= 1e6 ? Math.round(v / 1e4) / 100 + 'M' : v >= 1000 ? Math.round(v / 100) / 10 + 'k' : Math.round(v));
+    if (unit === 'sec') return `${Math.floor(v / 60)}:${String(Math.round(v % 60)).padStart(2, '0')}`;
+    return Math.round(v * 10) / 10 + (unit && unit !== 'x' ? ' ' + unit : '');
+  };
+  const SOURCE_WHY = {
+    swims: 'Counts swim days: the swim log or the swim task.', double: 'Counts days with both a swim and a lift.',
+    fasts: 'Counts fasts you start in the app.', visits: 'Counts ministering entries marked Visit.',
+    study60: 'Counts days with an hour or more in the study log.', noflare: 'Days since the back log last hit Loud (3) or worse.'
+  };
+  const sourceWhy = g => g.source.startsWith('task:') ? `Counts days you check off “${g.source.slice(5)}”.` : g.source === 'weight'
+    ? (g.weight.phase === 'cut' ? `Cutting to ${g.weight.target} lbs first, then building back to ${g.weight.then} with muscle.` : `Cut done (low ${g.weight.lowest} lbs). Now building to ${g.weight.target} with muscle.`)
+    : SOURCE_WHY[g.source] || '';
+  function goalPct(g) {
+    if (g.kind === 'done') return g.done ? 100 : 0;
+    if (g.value == null || !g.target) return 0;
+    if (g.source === 'weight') {
+      const w = CONFIG.weight;
+      return g.weight.phase === 'cut' ? (w.start - g.value) / (w.start - w.goal) * 100 : (g.value - w.goal) / (w.then - w.goal) * 100;
+    }
+    if (g.kind === 'best_low') return g.done ? 100 : 0;
+    return g.value / g.target * 100;
+  }
+  const goalLive = () => S.goals && TODAY >= `${S.goals.year}-01-01` && TODAY <= `${S.goals.year}-12-31`;
+  function goalRow(g) {
+    const pct = Math.max(0, Math.min(100, goalPct(g)));
+    const tick = g.expected != null && g.target ? Math.min(100, g.expected / g.target * 100) : null;
+    const live = goalLive();
+    const val = g.kind === 'done' ? (g.done ? 'Done' : 'Not yet') : `${fmtG(g.value, g.unit)}<small>${g.target != null ? (g.source === 'weight' ? (g.weight.phase === 'cut' ? 'cut to ' : 'build to ') : g.kind === 'best_low' ? 'goal ' : 'of ') + fmtG(g.target, g.unit) : ''}</small>`;
+    const status = g.done ? `<span style="color:var(--volt)">Done</span>`
+      : g.status === 'on track' ? `<span style="color:var(--volt)">On track</span>`
+      : g.status === 'behind' ? `<span style="color:var(--orange)">Behind · ${fmtG(g.expected, g.unit)} by today</span>`
+      : g.source ? '<span>Counts itself</span>' : '<span></span>';
+    let act = '';
+    if (live && !g.source && !g.done) {
+      act = g.kind === 'count' && (!g.unit || g.unit === 'x') ? `<button class="nw-gbtn" data-g="plus" data-id="${esc(g.id)}" aria-label="Add one to ${esc(g.name)}">+1</button>`
+        : g.kind === 'done' ? `<button class="nw-gbtn" data-g="done" data-id="${esc(g.id)}">Mark done</button>`
+        : `<button class="nw-gbtn" data-g="open" data-id="${esc(g.id)}">Log</button>`;
+    }
+    return `<div class="nw-goal${g.done ? ' done' : ''}">
+      <button class="nw-gmain" data-g="open" data-id="${esc(g.id)}"><span class="nm">${esc(g.name)}</span><span class="val">${val}</span></button>
+      ${g.kind === 'done' ? '' : `<span class="nw-gbar"><i style="width:${pct}%"></i>${tick != null && !g.done ? `<b style="left:${tick}%"></b>` : ''}</span>`}
+      <div class="nw-gfoot nw-mono">${status}${act}</div>
+    </div>`;
+  }
+  function goalsBody() {
+    const G = S.goals;
+    if (!G || !G.goals || !G.goals.length) return `<div class="nw-card"><span class="nw-mute">No goals set yet. Ask Claude to add your goals for the year.</span></div>`;
+    const daysTo = Math.round((Date.parse(`${G.year}-01-01`) - Date.parse(TODAY)) / 86400000);
+    const counts = G.goals.filter(g => g.status === 'on track').length, behind = G.goals.filter(g => g.status === 'behind').length, doneN = G.goals.filter(g => g.done).length;
+    let h = `<div class="nw-ghead"><span class="nw-big" style="font-size:64px">${G.year}</span><span class="nw-mono nw-mute">${daysTo > 0 ? `Starts Jan 1 · ${daysTo} day${daysTo === 1 ? '' : 's'} to go` : `${Math.round(G.share * 100)}% of the year gone`}</span></div>`;
+    if (daysTo <= 0) h += `<div class="nw-tiles" style="grid-template-columns:repeat(3,minmax(0,1fr))"><span class="nw-tile" style="background:var(--volt)"><b>${counts}</b><span>On track</span></span><span class="nw-tile" style="background:var(--orange)"><b>${behind}</b><span>Behind</span></span><span class="nw-tile" style="background:var(--white)"><b>${doneN}</b><span>Done</span></span></div>`;
+    else h += `<div class="nw-card"><span class="nw-mute" style="font-size:14px">Goals with “Counts itself” fill in from what you already do in the app. The rest get a +1 or Log button on Jan 1.</span></div>`;
+    const cats = [...new Set(G.goals.map(g => g.cat))];
+    cats.forEach(c => { h += `<div class="nw-sec"><span class="nw-mono" style="color:var(--volt)">${esc(c)}</span>${G.goals.filter(g => g.cat === c).map(goalRow).join('')}</div>`; });
+    return h;
+  }
+  async function reloadGoals() { S.goals = await api.get('/api/goals?year=' + S.goals.year); }
+  async function goalAct(act, id) {
+    const g = S.goals.goals.find(x => x.id === id);
+    if (!g) return;
+    if (act === 'open') return goalSheet(g);
+    await fetch('/api/goals', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ goal_id: id, date: TODAY, value: 1 }) });
+    await reloadGoals();
+    const n = S.goals.goals.find(x => x.id === id);
+    try { navigator.vibrate && navigator.vibrate(18); } catch (e) {}
+    showToast(act === 'done' ? `${g.name} · done` : `${g.name} · ${fmtG(n.value, n.unit)} of ${fmtG(n.target, n.unit)}`, true);
+    renderYou();
+  }
+  function goalSheet(g) {
+    const manual = !g.source && goalLive();
+    const unitLbl = { $: 'Amount ($)', sec: 'Time (m:ss)', mi: 'Miles', lbs: 'Pounds' }[g.unit] || 'How many';
+    const ph = g.unit === 'sec' ? '7:30' : g.kind === 'count' ? '1' : '';
+    const recent = g.recent.length ? `<span class="nw-mono nw-mute">Recent</span>` + g.recent.map(l => `<div class="nw-li"><span>${nice(l.date)} · ${g.kind === 'done' ? 'done' : fmtG(l.value, g.unit)}${l.note ? ` <span class="nw-mute">· ${esc(l.note)}</span>` : ''}</span><button type="button" data-del="${l.id}" aria-label="Delete this entry">✕</button></div>`).join('') : '';
+    openSheet(`<span class="nw-mono" style="color:var(--volt)">${esc(g.cat)} · ${S.goals.year}</span><h2 id="nwSheetTitle">${esc(g.name)}</h2>
+      <p class="nw-mute" style="margin:0">${g.kind === 'done' ? (g.done ? 'Done.' : 'Not done yet.') : `${fmtG(g.value, g.unit)}${g.target != null ? ' · goal ' + fmtG(g.target, g.unit) : ''}`}${g.source ? '<br>' + esc(sourceWhy(g)) : ''}</p>
+      ${manual && g.kind !== 'done' ? `<div class="nw-field"><label for="nwGv">${unitLbl}</label><input id="nwGv" inputmode="decimal" placeholder="${ph}" autocomplete="off"></div>` : ''}
+      ${manual ? `<div class="nw-field"><label for="nwGn">Note</label><input id="nwGn" placeholder="Optional" autocomplete="off"></div>` : ''}
+      ${recent}
+      ${manual ? foot(g.kind === 'done' ? 'Mark done' : 'Log it', null) : `<button class="nw-pill" type="submit">Close</button>`}`, async () => {
+      if (!manual) return closeSheet();
+      let v = 1;
+      if (g.kind !== 'done') {
+        const raw = $('nwGv').value.trim();
+        v = g.unit === 'sec' && raw.includes(':') ? raw.split(':').reduce((t, x) => t * 60 + Number(x), 0) : Number(raw.replace(/[$,]/g, '') || (g.kind === 'count' ? 1 : NaN));
+        if (!isFinite(v)) { $('nwGv').focus(); return; }
+      }
+      await fetch('/api/goals', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ goal_id: g.id, date: TODAY, value: v, note: $('nwGn').value.trim() }) });
+      await reloadGoals(); closeSheet(); renderYou();
+      showToast(`${g.name} · logged`, true);
+    });
+    sheet.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { await api.del('/api/goals/' + b.dataset.del); await reloadGoals(); closeSheet(); renderYou(); showToast('Entry deleted', true); });
+    setTimeout(() => { const f = $('nwGv'); if (f) f.focus(); }, 320);
+  }
+  async function nextQuote() {
+    S.quoteSkip++;
+    const r = await api.get(`/api/quote?date=${TODAY}&skip=${S.quoteSkip}`).catch(() => null);
+    if (r && r.quote) { S.quote = r.quote; renderNow(); }
+  }
+
   // ── YOU ──
   function renderYou() {
     const mount = $('youMount');
     if (!mount) return;
-    const tabs = [['streaks', 'Streaks'], ['badges', 'Badges'], ['journal', 'Journal'], ['quorum', 'Quorum'], ['more', 'More']];
+    const tabs = [['streaks', 'Streaks'], ['goals', 'Goals'], ['badges', 'Badges'], ['journal', 'Journal'], ['quorum', 'Quorum'], ['more', 'More']];
     let body = '';
     if (S.you === 'streaks') {
       const dots = (fn, c) => `<span class="nw-dots">${[...Array(14)].map((_, k) => { const d = addDays(TODAY, k - 13); const r = fn(d); return `<i class="${r === null ? 'off' : ''}" style="${r ? `background:${c}` : ''}"></i>`; }).join('')}</span>`;
@@ -717,8 +840,10 @@
       body += `<div class="nw-sec"><span class="nw-mono nw-mute">Habits</span>` + hb.map(x => `<div class="nw-srow"><span class="nm">${esc(x.n)}</span><span class="n" style="color:${x.c || 'var(--white)'}">${x.cur}<small>best ${x.best}</small></span>${dots(fn[x.key], x.c || 'var(--white)')}</div>`).join('') + `</div>`;
       CONFIG.checklist.forEach(b => {
         const ts = TASKS.filter(t => t.b.id === b.id);
-        body += `<div class="nw-sec"><span class="nw-mono" style="color:${b.color || 'var(--white)'}">${esc(b.name)}</span>` + ts.map(t => { const s = taskStreak(t); return `<div class="nw-srow"><span class="nm">${esc(t.t)}</span><span class="n">${s.cur}<small>best ${s.best}${t.m.monthly ? ' mo' : ''}</small></span>${t.m.monthly ? '' : dots(d => applies(t, d) ? done(t.i, d) : null, b.color || 'var(--white)')}</div>`; }).join('') + `</div>`;
+        body += `<div class="nw-sec"><span class="nw-mono" style="color:${b.color || 'var(--white)'}">${esc(b.name)}</span>` + ts.map(t => { const s = taskStreak(t), per = t.m.monthly ? ' mo' : t.m.weekly ? ' wk' : ''; return `<div class="nw-srow"><span class="nm">${esc(t.t)}</span><span class="n">${s.cur}<small>best ${s.best}${per}</small></span>${per ? '' : dots(d => applies(t, d) ? done(t.i, d) : null, b.color || 'var(--white)')}</div>`; }).join('') + `</div>`;
       });
+    } else if (S.you === 'goals') {
+      body += goalsBody();
     } else if (S.you === 'badges') {
       const bs = BADGES(), got = bs.filter(b => b.got), not = bs.filter(b => !b.got).sort((a, b) => (b.have / b.need) - (a.have / a.need));
       body += `<span class="nw-mono nw-mute">${got.length} of ${bs.length} unlocked</span><div class="nw-sec">${got.map(b => badgeCard(b)).join('')}</div><span class="nw-mono nw-mute">Up next</span><div class="nw-sec">${not.map(b => badgeCard(b)).join('')}</div>`;
@@ -726,7 +851,7 @@
       const kinds = [['all', 'All'], ['prayer', 'Prayer'], ['scripture', 'Scriptures'], ['fast', 'Fasting'], ['ministering', 'Ministering'], ['prompt', 'Notes']];
       body += `<div class="nw-chips">${kinds.map(([k, l]) => `<button aria-pressed="${S.jf === k}" data-jf="${k}">${l}</button>`).join('')}</div>`;
       const items = S.journal.filter(j => j.kind !== 'skip').map(j => ({ date: j.date, kind: j.kind, title: j.kind === 'prompt' ? short(j.task) : { prayer: 'Prayer', scripture: 'Scriptures', ministering: 'Ministering' }[j.kind] || j.kind, text: j.kind === 'scripture' ? (j.data.passages || []).map(p => p.ref + (p.learn ? ' — ' + p.learn : '')).join('\n') : j.kind === 'prompt' ? (j.data.answers || []).map(a => (j.data.answers.length > 1 ? a.q + ': ' : '') + a.a).join('\n') : [(j.data.items || []).join(' · '), (j.data.how || []).join(', '), j.data.note].filter(Boolean).join('\n') }))
-        .concat(S.fasts.filter(f => f.ended_at).map(f => { const m = Math.round((new Date(f.ended_at) - new Date(f.started_at)) / 60000); return { date: iso(new Date(f.started_at)), kind: 'fast', title: 'Fast', text: `${f.intents.join(' · ') || 'No intent recorded'} · ${Math.floor(m / 60)}h ${m % 60}m${f.note ? '\n' + f.note : ''}` }; }))
+        .concat(S.fasts.filter(f => f.ended_at).map(f => { const m = Math.round((new Date(f.ended_at) - new Date(f.started_at)) / 60000); return { date: iso(new Date(f.started_at)), kind: 'fast', title: 'Fast', text: `${f.intents.join(' · ') || 'No intent recorded'}${m > 0 ? ` · ${Math.floor(m / 60)}h ${m % 60}m` : ''}${f.note ? '\n' + f.note : ''}` }; }))
         .filter(x => S.jf === 'all' || x.kind === S.jf).sort((a, b) => b.date.localeCompare(a.date));
       let lastD = null;
       body += items.length ? items.map(x => { const hd = x.date !== lastD ? `<span class="nw-mono nw-mute" style="padding-top:6px">${x.date === TODAY ? 'Today' : nice(x.date)}</span>` : ''; lastD = x.date; return hd + `<div class="nw-card"><span class="nw-mono" style="color:var(--volt)">${esc(x.title)}</span><p>${esc(x.text)}</p></div>`; }).join('')
@@ -758,6 +883,7 @@
     }
     mount.innerHTML = `<h1 class="nw-h1">You</h1><div class="nw-seg" role="group" aria-label="Section">${tabs.map(([k, l]) => `<button aria-pressed="${S.you === k}" data-you="${k}">${l}</button>`).join('')}</div>${body}`;
     mount.querySelectorAll('[data-you]').forEach(b => b.onclick = () => { S.you = b.dataset.you; renderYou(); });
+    mount.querySelectorAll('[data-g]').forEach(b => b.onclick = () => goalAct(b.dataset.g, b.dataset.id));
     mount.querySelectorAll('[data-jf]').forEach(b => b.onclick = () => { S.jf = b.dataset.jf; renderYou(); });
     mount.querySelectorAll('[data-more]').forEach(b => b.onclick = () => { if (typeof openHistory === 'function') openHistory(); });
     mount.querySelectorAll('[data-role]').forEach(s => s.onchange = async () => { const r = S.quorum.roster.find(x => x.id === Number(s.dataset.role)); r.role = s.value; await api.post('/api/quorum', { roster: { ...r, active: true } }); renderYou(); });

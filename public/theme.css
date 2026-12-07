@@ -164,3 +164,20 @@
 /* Home-screen app: content starts below the status bar (the page runs edge to edge with viewport-fit=cover) */
 .page-area { padding-top: env(safe-area-inset-top, 0px); }
 .fab { bottom: calc(var(--nav-h) + var(--safe-bottom) + 14px); }
+
+/* Goals (You → Goals) */
+.nw-ghead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.nw-goal { padding: 14px 0 12px; border-bottom: 1px solid var(--g3); display: flex; flex-direction: column; gap: 8px; }
+.nw-gmain { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; border: none; background: none; padding: 0; color: var(--white); text-align: left; }
+.nw-gmain .nm { font-weight: 700; font-size: 15px; line-height: 1.25; min-width: 0; }
+.nw-gmain .val { flex: none; text-align: right; font-family: var(--display); font-style: italic; font-stretch: 62%; font-weight: 900; font-size: 34px; line-height: 0.85; }
+.nw-gmain .val small { display: block; font-family: var(--mono); font-style: normal; font-size: 10px; font-weight: 400; color: var(--g6); letter-spacing: 0.06em; margin-top: 4px; }
+.nw-goal.done .val { color: var(--volt); }
+.nw-gbar { position: relative; display: block; height: 8px; border-radius: 4px; background: var(--g3); }
+.nw-gbar i { display: block; height: 100%; border-radius: 4px; background: var(--volt); }
+.nw-gbar b { position: absolute; top: -3px; width: 2px; height: 14px; margin-left: -1px; background: var(--white); border-radius: 1px; }
+.nw-gfoot { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--g6); }
+.nw-gbtn { flex: none; min-width: 64px; height: 38px; padding: 0 16px; border-radius: 19px; border: none; background: var(--white); color: var(--ink); font: 800 14px var(--body); letter-spacing: 0.04em; text-transform: uppercase; }
+/* Daily quote on the Now screen; tap for another */
+.nw-quote { display: flex; flex-direction: column; gap: 8px; text-align: left; border: none; border-left: 3px solid var(--volt); background: var(--g1); border-radius: 4px 18px 18px 4px; padding: 14px 16px; color: var(--white); }
+.nw-quote p { margin: 0; font-size: 16px; line-height: 1.5; white-space: pre-line; }

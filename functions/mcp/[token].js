@@ -3,6 +3,7 @@
 import '../../public/config.js';
 import '../../public/exercises.js';
 import { backRow, saveBack, backBrief, backStats, BACK_REGIONS, BACK_TRIGGERS, BACK_DID } from '../../lib/back.js';
+import { goalProgress, goalYears, logGoal, weightPhase } from '../../lib/goals.js';
 
 const CONFIG = globalThis.CONFIG;
 const EXERCISES = globalThis.EXERCISES;
@@ -10,7 +11,7 @@ const USER = 'blake';
 const TZ = 'America/Denver';
 const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'];
 
-const INSTRUCTIONS = `Blake's Life OS: daily checklist, workouts (sets, PRs, progression), food (calories/macros), study log, back flare log, daily work summary, weight, a spiritual journal (prayer, scriptures, fasting, ministering) and Blake's deacons quorum (he's the deacons quorum advisor).
+const INSTRUCTIONS = `Blake's Life OS: daily checklist (with weekly and monthly rhythms), workouts (sets, PRs, progression), food (calories/macros), study log, back flare log, daily work summary, weight (cut to the goal, then build back up with muscle), yearly goals, a spiritual journal (prayer, scriptures, fasting, ministering) and Blake's deacons quorum (he's the deacons quorum advisor).
 Dates are YYYY-MM-DD in Mountain time; leave date out for today. Don't assume today's date or weekday: every tool result includes "today", so read it from there (call get_day if you need it).
 For meals, estimate calories and macros yourself from what Blake describes, then call log_meal.
 For lifting, call get_workout first so you use the program's exercise names and know what to suggest.
@@ -55,8 +56,20 @@ function findExercise(q) {
   throw new UserError(`No single exercise matches "${q}". Use one of: ${[...new Set(names)].join(', ')}`);
 }
 const CHECKLIST = CONFIG.checklist.flatMap(block => block.tasks.map(task => ({ block: block.name, task, m: (CONFIG.taskMeta || {})[task] || {} })));
-// Day-specific tasks (church) only count on their weekdays; monthly ones are reported separately
-const appliesOn = (t, date) => !t.m.monthly && (!t.m.days || t.m.days.includes(new Date(date + 'T12:00:00Z').getUTCDay()));
+// Day-specific tasks (church) only count on their weekdays; weekly and monthly ones are reported separately
+const appliesOn = (t, date) => !t.m.monthly && !t.m.weekly && (!t.m.days || t.m.days.includes(new Date(date + 'T12:00:00Z').getUTCDay()));
+// Weekly tasks: done any day Sunday–Saturday of the date's week. Monthly: any day that month.
+async function periodic(db, date) {
+  const week = shiftDate(date, -new Date(date + 'T12:00:00Z').getUTCDay());
+  const out = [];
+  for (const [i, t] of CHECKLIST.entries()) {
+    if (!t.m.weekly && !t.m.monthly) continue;
+    const [from, to] = t.m.weekly ? [week, shiftDate(week, 6)] : [date.slice(0, 7) + '-01', date.slice(0, 7) + '-31'];
+    const r = await db.prepare(`SELECT MAX(date) AS d FROM checklist WHERE user = ? AND task_index = ? AND done = 1 AND date BETWEEN ? AND ?`).bind(USER, i, from, to).first();
+    out.push({ task: t.task, every: t.m.weekly ? 'week (Sun–Sat)' : 'month', done_on: r.d || null });
+  }
+  return out;
+}
 
 function fmtSet(r, inputs) {
   if (inputs === 'reps') return `${r.reps ?? '-'}`;
@@ -179,12 +192,13 @@ const TOOLS = {
           const idx = CHECKLIST.map((t, i) => ({ ...t, i })).filter(t => appliesOn(t, date));
           return { done: idx.filter(t => done.has(t.i)).length, total: idx.length, remaining: idx.filter(t => !done.has(t.i)).map(t => `${t.block}: ${t.task}`) };
         })(),
+        weekly_and_monthly: await periodic(db, date),
         journal: (await db.prepare(`SELECT kind, task, data FROM journal WHERE user = ? AND date = ? AND kind != 'skip' ORDER BY id`).bind(USER, date).all()).results.map(j => ({ kind: j.kind, ...JSON.parse(j.data) })),
         fast: await db.prepare(`SELECT started_at, intents FROM fasts WHERE user = ? AND ended_at IS NULL`).bind(USER).first(),
         food: { ...totals, targets: CONFIG.nutrition, meals: meals.results },
         workout: session ? { day: CONFIG.workoutDays[session.workout_day]?.name || session.workout_day, sets: byEx } : null,
         study: { total_minutes: study.results.reduce((t, s) => t + s.minutes, 0), entries: study.results },
-        weight: weight ? { lbs: weight.value, on: weight.date, goal: CONFIG.weight.goal } : null,
+        weight: weight ? { lbs: weight.value, on: weight.date, ...(await weightPhase(db, USER, CONFIG)) } : null,
         back: back ? backBrief(backRow(back)) : 'not logged',
         work: work ? work.summary : 'no summary yet'
       };
@@ -665,7 +679,32 @@ Red flags (tell Blake to call his doctor): numbness fixed in one spot across day
     async run(db, a) {
       const date = dateArg(a.date);
       await db.prepare(`INSERT OR REPLACE INTO weight_log (user, date, value) VALUES (?, ?, ?)`).bind(USER, date, a.lbs).run();
-      return { logged: { date, lbs: a.lbs }, goal: CONFIG.weight.goal, to_go: Math.round((a.lbs - CONFIG.weight.goal) * 10) / 10 };
+      const phase = await weightPhase(db, USER, CONFIG);
+      return { logged: { date, lbs: a.lbs }, ...phase, to_go: Math.round(Math.abs(a.lbs - phase.target) * 10) / 10 };
+    }
+  },
+
+  get_goals: {
+    description: 'Blake\'s goals for a year with progress: value vs target, where he should be by today (expected) and on track / behind. Goals with a source count themselves from the app; the rest are logged with log_goal.',
+    inputSchema: { type: 'object', properties: { year: { type: 'integer', description: 'Default: this year if it has goals, else the next year that does' } } },
+    async run(db, a) {
+      const years = await goalYears(db, USER), now = Number(today().slice(0, 4));
+      const year = a.year || (years.includes(now) ? now : years.find(y => y > now) || now);
+      const p = await goalProgress(db, USER, CONFIG, year, today());
+      return { year, years, share_of_year: p.share, goals: p.goals.map(g => ({ id: g.id, category: g.cat, name: g.name, kind: g.kind, unit: g.unit, value: g.value, target: g.target, expected_by_today: g.expected, status: g.status, done: g.done, counts_itself: !!g.source, recent: g.recent })) };
+    }
+  },
+
+  log_goal: {
+    description: 'Log progress on a goal Blake tracks by hand (call get_goals first for ids). count goals add value (default 1: a book read, a basketball game, miles for run/walk); done goals are marked done; latest goals record the current number (savings, ARR); best goals record an attempt (plank or bar hang seconds, mile time in seconds).',
+    inputSchema: { type: 'object', properties: { goal_id: { type: 'string' }, value: { type: 'number' }, note: { type: 'string' }, date: { type: 'string' } }, required: ['goal_id'] },
+    async run(db, a) {
+      const date = dateArg(a.date);
+      const r = await logGoal(db, USER, { goal_id: a.goal_id, date, value: a.value, note: a.note });
+      if (r.error) throw new UserError(r.error);
+      const p = await goalProgress(db, USER, CONFIG, Number(date.slice(0, 4)), today());
+      const g = p.goals.find(x => x.id === a.goal_id);
+      return { logged: { goal: a.goal_id, date, value: a.value ?? 1 }, progress: g ? { value: g.value, target: g.target, status: g.status, done: g.done } : 'that date is outside the goal year' };
     }
   },
 

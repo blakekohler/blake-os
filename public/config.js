@@ -9,7 +9,8 @@ const CONFIG = {
   goalsTitle: 'My <em>Goals.</em>',
   goalsSub: '// 2026 · Tap to mark complete',
 
-  weight: { start: 185, goal: 170, placeholder: '178' },
+  // Two phases from `since`: cut to `goal`, then (after a weigh-in at or under it) build back up to `then` with muscle
+  weight: { start: 185, goal: 170, then: 175, since: '2026-12-01', placeholder: '178' },
 
   // Checklist history is stored by position (task_index across all blocks), so reordering tasks
   // needs a migration that remaps past days (see migrate-v6-reorder.sql).
@@ -30,11 +31,16 @@ const CONFIG = {
     // New tasks go at the END of the checklist: history is stored by position.
     { id:'cl-church', icon:'ph-church', name:'Church + Service', time:'Sun · Wed · monthly', start:'00:00', end:'23:59', color:'#FFFFFF', tasks:[
       'Deacons quorum meeting','Prep youth activity','Youth activity','Ministering','Deacons presidency meeting'
+    ]},
+    // Weekly and monthly rhythms (taskMeta.weekly / monthly); daily ones show with another block via taskMeta.with
+    { id:'cl-rhythm', icon:'ph-calendar-check', name:'Week + Month', time:'weekly · monthly', start:'00:00', end:'23:59', color:'#3DF5FF', tasks:[
+      'Scriptures with kids','Family home evening','Weekly planning · budget · meal plan','Date night with Jamie','Temple','See extended family'
     ]}
   ],
 
   // Per-task behavior, keyed by the task text above (rename a task here too).
-  //   days: [0-6] weekdays it applies (0 = Sun); monthly: once per calendar month
+  //   days: [0-6] weekdays it applies (0 = Sun); weekly: once per week (Sun–Sat); monthly: once per calendar month
+  //   with: block id to show it alongside on the Now screen (its own block's window otherwise)
   //   at: 'HH:MM' own start time (or [{until:'YYYY-MM-DD', at}, {at}] when it changes)
   //   prompts: questions asked when checked off; list: 'prayer' | 'ministering' quick-add list; scripture: true
   //   start: what the Start button does — 'workout' (today's lift), 'pt', or a timer {timer:'study'|'swim'|'walk', subject}
@@ -56,7 +62,13 @@ const CONFIG = {
     'Prep youth activity': { days:[3], at:'12:00', sheet:'activity' },
     'Youth activity': { days:[3], at:'19:00', sheet:'activity' },
     'Ministering': { monthly:true, list:'ministering' },
-    'Deacons presidency meeting': { monthly:true, sheet:'presidency' }
+    'Deacons presidency meeting': { monthly:true, sheet:'presidency' },
+    'Scriptures with kids': { with:'cl-eve' },
+    'Family home evening': { days:[1], with:'cl-eve' },
+    'Weekly planning · budget · meal plan': { weekly:true },
+    'Date night with Jamie': { weekly:true },
+    'Temple': { weekly:true },
+    'See extended family': { monthly:true }
   },
 
   wins: [
@@ -144,7 +156,7 @@ const CONFIG = {
   ],
 
   goals: [
-    { icon:'ph-barbell', name:'Physical', items:['Back 100% healed','Six pack — reach 170 lbs','Basketball by July','Swim 3x a week all year','Run/walk 300 miles','Lift 3x a week from Week 3'] },
+    { icon:'ph-barbell', name:'Physical', items:['Back 100% healed','Six pack — cut to 170, build to 175','Basketball by July','Swim 3x a week all year','Run/walk 300 miles','Lift 3x a week from Week 3'] },
     { icon:'ph-chart-line-up', name:'Business — Pulse', items:['Grow ARR to $1.4M+','Launch /behavioral-health page','Speak at NatCon or MHCA','3x growth rate to $400–600K/yr','Own BH niche at a 9/10'] },
     { icon:'ph-graduation-cap', name:'Intellectual', items:['Harvard Masters — stay on track','Nation of Startups — progress','Shusaun — progress','Duolingo — daily streak'] },
     { icon:'ph-star', name:'Spiritual', items:['Daily scripture study','Temple worker progress','Daily prayer — morning + night'] },

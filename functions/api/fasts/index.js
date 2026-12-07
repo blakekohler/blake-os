@@ -1,7 +1,7 @@
-// GET /api/fasts — the active fast (if any) and the last 50
+// GET /api/fasts — the active fast (if any) and the last 500
 export async function onRequestGet(context) {
   const { results } = await context.env.DB.prepare(
-    `SELECT id, started_at, ended_at, intents, note FROM fasts WHERE user = ? ORDER BY started_at DESC LIMIT 50`
+    `SELECT id, started_at, ended_at, intents, note FROM fasts WHERE user = ? ORDER BY started_at DESC LIMIT 500`
   ).bind(context.data.user).all();
   const rows = results.map(r => ({ ...r, intents: JSON.parse(r.intents || '[]') }));
   return Response.json({ active: rows.find(r => !r.ended_at) || null, recent: rows });
